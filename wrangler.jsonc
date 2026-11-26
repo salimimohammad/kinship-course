@@ -1,6 +1,7 @@
 {
   "name": "kinship-course",
   "compatibility_date": "2025-09-01",
+  "workers_dev": true,
   "assets": {
     "directory": ".",
     "not_found_handling": "404-page"
