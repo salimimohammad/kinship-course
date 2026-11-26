@@ -1,0 +1,9 @@
+# سایت ایستاست؛ ساختن لازم ندارد. Netlify همین پوشه را منتشر می‌کند.
+[build]
+  publish = "."
+  command = ""
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"

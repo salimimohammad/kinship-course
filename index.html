@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>درس‌نامه‌ی ماتریس کسول</title>
+<meta name="description" content="دوره‌ی تعاملی جمعیت‌شناسی خویشاوندی با مدل‌های ماتریسی هال کسول، از مبتدی تا پیشرفته.">
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/css/site.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/auto-render.min.js"></script>
+<script defer src="assets/js/kc.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="in">
+    <a class="brand" href="./">درس‌نامه‌ی <span>ماتریس کسول</span></a>
+    <nav><a href="#lessons">درس‌ها</a><a href="lessons/01/">شروع درس ۱</a></nav>
+  </div>
+</header>
+
+<div class="wrap">
+<section class="hero">
+  <h1>درس‌نامه‌ی ماتریس کسول و جمعیت‌شناسی خویشاوندی</h1>
+  <p>این درس‌نامه برای کسی نوشته شده که جمعیت‌شناسی می‌داند، اما ماتریس و برنامه‌نویسی بلد نیست. هدف این است که قدم‌به‌قدم از «ماتریس چیست» به مدل‌های خویشاوندی هال کسول برسی و بتوانی محاسبات خویشاوندی مقاله‌های او را خودت انجام دهی.</p>
+  <p>ماتریس‌ها هدف نیستند؛ ابزار محاسبه‌ی خویشاوندان‌اند: چند دختر، چند خواهر، مادری که زنده است یا نه.</p>
+  <div class="w-btns"><a class="btn" href="lessons/01/" style="text-decoration:none">شروع از درس ۱</a></div>
+</section>
+
+<div class="w-row">
+<div class="box w-col grow">
+  <h3 style="margin-top:0">جمعیت نمونه</h3>
+  <p>همه‌ی درس‌ها با یک جمعیت ساختگی کار می‌کنند: زنان یک جمعیت کوچک در پنج گروه سنی پانزده‌ساله. عددهای این جمعیت را یک بار یاد می‌گیری و در هر درس فقط یک چیز تازه می‌بینی. هر جا لازم است، عددهای واقعی از خود مقاله‌های کسول هم آمده است.</p>
+</div>
+<div class="box w-col grow">
+  <h3 style="margin-top:0">رنگ‌ها</h3>
+  <p>هر جا به خانه‌ای از یک ماتریس اشاره می‌شود، آن خانه رنگی است:</p>
+  <div class="legend">
+    <span><i class="sw r"></i> قرمز: خانه‌ی مورد بحث یا نتیجه</span>
+    <span><i class="sw b"></i> آبی: سطری که در ضرب به کار می‌رود</span>
+    <span><i class="sw g"></i> سبز: ستون یا بردار</span>
+    <span><i class="sw k"></i> خاکستری: شماره‌ها</span>
+  </div>
+</div>
+<div class="box w-col grow">
+  <h3 style="margin-top:0">قاعده‌ی نوشتن</h3>
+  <p>فرمول‌ها همیشه از چپ به راست نوشته می‌شوند. هر خانه‌ی ماتریس با زیرنویس نوشته می‌شود: \(a_{31}\) یعنی خانه‌ی سطر ۳ و ستون ۱. عدد اول زیرنویس همیشه سطر است و عدد دوم ستون.</p>
+</div>
+</div>
+
+<h2 id="lessons">سرفصل درس‌ها</h2>
+<ol class="lessons">
+  <li><a class="lcard" href="lessons/01/" data-lesson="l1"><span class="num">درس ۱</span><span class="ti">جمعیت به زبان عدد</span><span class="qs">چطور یک جمعیت و قانون‌های تغییرش را با بردار و ماتریس بنویسیم؟</span><span class="st"><span class="tag on">آماده</span><span class="pbar"><i></i></span></span></a></li>
+  <li><div class="lcard soon"><span class="num">درس ۲</span><span class="ti">زندگی و مرگ با ماتریس</span><span class="qs">امید زندگی را چطور از ماتریس بقا حساب کنیم؟ (زنجیره‌ی مارکوف، ماتریس بنیادی)</span><span class="st"><span class="tag off">به‌زودی</span></span></div></li>
+  <li><div class="lcard soon"><span class="num">درس ۳</span><span class="ti">ماتریس لزلی و جمعیت پایدار</span><span class="qs">جمعیت در بلندمدت چه شکلی پیدا می‌کند؟ (نرخ رشد، ساختار پایدار، R0، سن مادران)</span><span class="st"><span class="tag off">به‌زودی</span></span></div></li>
+  <li><div class="lcard soon"><span class="num">درس ۴</span><span class="ti">خویشاوندان یک جمعیت‌اند</span><span class="qs">فرد کانونی چند دختر دارد و مادرش با چه احتمالی زنده است؟</span><span class="st"><span class="tag off">به‌زودی</span></span></div></li>
+  <li><div class="lcard soon"><span class="num">درس ۵</span><span class="ti">شبکه‌ی کامل خویشاوندی</span><span class="qs">چهارده نوع خویشاوند چطور از هم ساخته می‌شوند؟</span><span class="st"><span class="tag off">به‌زودی</span></span></div></li>
+  <li><div class="lcard soon"><span class="num">درس ۶</span><span class="ti">از تعداد تا معنا</span><span class="qs">شیوع بیماری، وابستگی، میانگین سن و مرگ خویشاوندان</span><span class="st"><span class="tag off">به‌زودی</span></span></div></li>
+  <li><div class="lcard soon"><span class="num">درس ۷</span><span class="ti">نرخ‌هایی که عوض می‌شوند</span><span class="qs">اگر باروری کم شود، شبکه کی و چطور عوض می‌شود؟ (دوره، نسل، سن)</span><span class="st"><span class="tag off">به‌زودی</span></span></div></li>
+  <li><div class="lcard soon"><span class="num">درس ۸</span><span class="ti">زن و مرد در شبکه</span><span class="qs">پدران، پسران و برادران چطور وارد مدل می‌شوند؟</span><span class="st"><span class="tag off">به‌زودی</span></span></div></li>
+  <li><div class="lcard soon"><span class="num">درس ۹</span><span class="ti">سن و چیزی بیشتر</span><span class="qs">وضع زناشویی یا پاریته چطور کنار سن می‌آید؟ (مدل چندحالته)</span><span class="st"><span class="tag off">به‌زودی</span></span></div></li>
+  <li><div class="lcard soon"><span class="num">درس ۱۰</span><span class="ti">سوگ و علت مرگ</span><span class="qs">فرد کانونی چند مرگ از چه علتی تجربه می‌کند؟</span><span class="st"><span class="tag off">به‌زودی</span></span></div></li>
+  <li><div class="lcard soon"><span class="num">درس ۱۱</span><span class="ti">شانس و واریانس</span><span class="qs">یک فرد واقعی چقدر از میانگین دور است؟</span><span class="st"><span class="tag off">به‌زودی</span></span></div></li>
+  <li><div class="lcard soon"><span class="num">درس ۱۲</span><span class="ti">نسل‌ها و دودمان</span><span class="qs">نسل‌ها چقدر هم‌پوشانی دارند و دودمان کی منقرض می‌شود؟</span><span class="st"><span class="tag off">به‌زودی</span></span></div></li>
+  <li><div class="lcard soon"><span class="num">درس ۱۳</span><span class="ti">از نظریه به داده</span><span class="qs">با داده‌ی واقعی و بسته‌ی DemoKin چطور شروع کنیم؟</span><span class="st"><span class="tag off">به‌زودی</span></span></div></li>
+</ol>
+</div>
+
+<footer class="site">درس‌نامه‌ی ماتریس کسول و جمعیت‌شناسی خویشاوندی · بر پایه‌ی مقاله‌های هال کسول و دوره‌ی IDEM 128 مؤسسه‌ی ماکس پلانک</footer>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  KC.renderMath(document.body);
+  document.querySelectorAll("[data-lesson]").forEach(function (a) {
+    var s = KC.store.get("summary:" + a.getAttribute("data-lesson"), null), bar = a.querySelector(".pbar i");
+    if (s && s.total && bar) bar.style.width = (100 * s.done / s.total) + "%";
+  });
+});
+</script>
+</body>
+</html>
