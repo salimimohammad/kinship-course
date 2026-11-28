@@ -380,3 +380,15 @@ table.blockmat td.fb { background: var(--green-bg); color: var(--green); }
 table.blockmat td.zb { background: #fbeee3; color: #b4560f; }
 table.blockmat .bsep { border-left: 2px solid #b4560f; }
 table.blockmat tr.bsep > * { border-top: 2px solid #b4560f; }
+
+/* ---------- درس ۹: سن × پاریته ---------- */
+.sw.p0 { background: #f2c14e; } .sw.p1 { background: #e07a5f; } .sw.p2 { background: var(--blue); }
+table.agepar td, table.agepar th { text-align: center; font-variant-numeric: tabular-nums; }
+table.agepar td.nz { background: var(--blue-bg); color: var(--blue); font-weight: 600; }
+table.agepar .mg, table.agepar tr.mg > * { background: var(--red-bg); color: var(--red); font-weight: 700; }
+table.parbars td { vertical-align: middle; }
+table.parbars td:nth-child(2) { min-width: 9rem; width: 40%; }
+.pbar3 { display: flex; height: 1.1rem; border-radius: 4px; overflow: hidden; background: var(--line); direction: ltr; }
+.pbar3.empty { background: none; color: var(--muted); height: auto; }
+.pbar3 i { display: block; height: 100%; }
+.pbar3 i.p0 { background: #f2c14e; } .pbar3 i.p1 { background: #e07a5f; } .pbar3 i.p2 { background: var(--blue); }
