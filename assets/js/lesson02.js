@@ -356,14 +356,14 @@
       abtn.forEach(function (bt, k) { bt.className = "btn small" + (k === x ? "" : " ghost"); });
       num.innerHTML = "";
       if (x === 0) {
-        sym.innerHTML = KC.tex("m(0) = \\cl{\\pi}");
+        sym.innerHTML = KC.tex("d(0) = \\cl{\\pi}");
         [vec(pi, "hl-g")].forEach(function (e) { num.appendChild(e); });
         out.innerHTML = "هنگام تولد فرد کانونی مادرش حتماً زنده است. بردار سبز π سن او را نشان می‌دهد: " + fa(100 * pi[1], 0) + " درصد ۱۵ تا ۲۹ ساله، " + fa(100 * pi[2], 0) + " درصد ۳۰ تا ۴۴ ساله (از نسبت زایمان‌ها: " + KC.tex("F(1,:)^{\\mathsf T}\\circ n") + " در درس ۱).";
       } else {
-        sym.innerHTML = KC.tex("\\hl{m(" + 15 * x + ")} = \\rw{U}\\,\\cl{m(" + 15 * (x - 1) + ")}");
+        sym.innerHTML = KC.tex("\\hl{d(" + 15 * x + ")} = \\rw{U}\\,\\cl{d(" + 15 * (x - 1) + ")}");
         [vec(mv[x], "hl-r"), op("="), mat(U), vec(mv[x - 1], "hl-g")].forEach(function (e) { num.appendChild(e); });
         var p = KC.sum(mv[x]);
-        out.innerHTML = "احتمال اینکه مادر فرد کانونی " + fa(15 * x) + " ساله زنده باشد: " + KC.tex("\\mathbf 1^{\\mathsf T} m(" + 15 * x + ") = \\hl{" + fmt(p, 4) + "}") +
+        out.innerHTML = "احتمال اینکه مادر فرد کانونی " + fa(15 * x) + " ساله زنده باشد: " + KC.tex("\\mathbf 1^{\\mathsf T} d(" + 15 * x + ") = \\hl{" + fmt(p, 4) + "}") +
           (p > 0 ? "<br>اگر زنده باشد، سنش: " + mv[x].map(function (v, i) { return v ? fa(100 * v / p, 0) + " درصد " + KC.ages[i] : null; }).filter(Boolean).join("، ") + " ساله." : "<br>در این مدل کسی بیش از ۷۵ سال زنده نیست؛ پس مادر دیگر زنده نیست.");
       }
       var N = Nof(U), Npi = KC.sum(KC.matVec(N, pi));
@@ -443,7 +443,7 @@
       hint: function () { return "مادر از " + KC.tex("e_j") + " شروع می‌کند و هر ۱۵ سال در U ضرب می‌شود. ۳۰ سالگی یعنی دو بار حرکت به گروه سنی بعدی: " + KC.tex("U^2 e_j") + "؛ جمع بردار را بگیر."; },
       solution: function (s) {
         var a = KC.matVec(KC.matPow(U0, 2), KC.e(5, s.j)), c = KC.matVec(KC.matPow(U0, 3), KC.e(5, s.j));
-        return KC.tex("m(30) = U^2 e_" + (s.j + 1) + " = " + pmTex(a, function (x) { return x === "0" ? x : "\\hl{" + x + "}"; }) + ",\\quad m(45) = U^3 e_" + (s.j + 1) + " = " + pmTex(c, function (x) { return x === "0" ? x : "\\hl{" + x + "}"; }), true) +
+        return KC.tex("d(30) = U^2 e_" + (s.j + 1) + " = " + pmTex(a, function (x) { return x === "0" ? x : "\\hl{" + x + "}"; }) + ",\\quad d(45) = U^3 e_" + (s.j + 1) + " = " + pmTex(c, function (x) { return x === "0" ? x : "\\hl{" + x + "}"; }), true) +
           "مادران مسن‌تر زودتر می‌میرند؛ پس هر چه سن فرزندآوری بالاتر برود، فرد کانونی زودتر مادرش را از دست می‌دهد.";
       }
     },
