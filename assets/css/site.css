@@ -330,3 +330,23 @@ table.kin-out td.z { color: #b8c4bc; }
 table.kin-out td.sel { background: var(--red-bg); color: var(--red); font-weight: 800; }
 table.kin-out th.sel { background: var(--red); color: #fff; }
 table.kin-out tr.tot td, table.kin-out tr.tot th { border-top: 2px solid var(--ink); font-weight: 700; }
+
+/* درس ۵: شجره‌نامه */
+.kin-tree { max-width: 560px; margin: .4rem auto; }
+.kin-tree svg { width: 100%; height: auto; display: block; }
+.kt-line { stroke: var(--line); stroke-width: 2; fill: none; }
+.kt-node rect { fill: var(--surface); stroke: var(--mint-2); stroke-width: 1.5; }
+.kt-node text { font-family: inherit; font-size: 12px; fill: var(--ink); direction: rtl; pointer-events: none; }
+.kt-node { cursor: pointer; }
+.kt-node:hover rect, .kt-node:focus rect { stroke: var(--coral); }
+.kt-node:focus { outline: none; }
+.kt-node.focal { cursor: default; }
+.kt-node.focal rect { fill: var(--peach-pale); stroke: var(--coral); }
+.kt-node.focal text { font-weight: 700; }
+.kt-node.sel rect { fill: var(--red-bg); stroke: var(--red); stroke-width: 2.5; }
+.kt-node.sel text { fill: var(--red); font-weight: 800; }
+.kt-node.src-g rect { fill: var(--green-bg); stroke: var(--green); stroke-width: 2.5; }
+.kt-node.src-b rect { fill: var(--blue-bg); stroke: var(--blue); stroke-width: 2.5; }
+.kt-g { stroke: var(--green); stroke-width: 2.5; fill: none; }
+.kt-b { stroke: var(--blue); stroke-width: 2.5; fill: none; stroke-dasharray: 6 4; }
+.ar-g { fill: var(--green); } .ar-b { fill: var(--blue); }
