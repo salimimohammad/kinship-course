@@ -99,7 +99,7 @@
     if (v === 0) return head + "این خانه صفر است: از گروه " + fa(j + 1) + " هیچ‌کس به گروه " + fa(i + 1) + " اضافه نمی‌شود، و در نمودار هم فلشی ندارد.";
     if (i === 0) return head + "هر زن " + ageW(j) + " به‌طور متوسط " + span("c-red", fa(v)) + " دختر نوزاد به گروه ۱ اضافه می‌کند (باروری).";
     if (i === j + 1) return head + "زن " + ageW(j) + " با احتمال " + span("c-red", fa(v)) + " زنده می‌ماند و " + ageW(i) + " می‌شود (بقا).";
-    return head + "از هر نفر گروه " + fa(j + 1) + "، یک گام بعد " + span("c-red", fa(v)) + " نفر به گروه " + fa(i + 1) + " اضافه می‌شود.";
+    return head + "از هر نفر گروه " + fa(j + 1) + "، ۱۵ سال بعد " + span("c-red", fa(v)) + " نفر به گروه " + fa(i + 1) + " اضافه می‌شود.";
   }
   W.read = function (b) {
     var mx = box(), lc = box(), info = h("div", { class: "w-out" });
@@ -177,7 +177,7 @@
     ]));
     var N = new KC.Matrix(mn, { data: col([100, 0, 0, 0, 0]), name: "n(0)", editable: true, cw: "3.6rem", onEdit: reset });
     var B = new KC.Bars(bars, KC.ages, { digits: 1 });
-    var bStep = h("button", { class: "btn", type: "button", text: "گام بعد (۱۵ سال)" });
+    var bStep = h("button", { class: "btn", type: "button", text: "۱۵ سال بعد" });
     var bPlay = h("button", { class: "btn ghost", type: "button", text: "▶ پخش" });
     var bReset = h("button", { class: "btn ghost", type: "button", text: "از نو" });
     b.appendChild(h("div", { class: "w-btns" }, [bStep, bPlay, bReset]));
@@ -253,7 +253,7 @@
     b.appendChild(h("div", { class: "w-cap", style: "margin-top:.8rem", text: "ضرب ماتریسی: روی هر خانه‌ی A² بزن" }));
     b.appendChild(h("div", { class: "eqrow scroll" }, [ml, op("×"), mr, op("="), ms]));
     b.appendChild(terms);
-    b.appendChild(h("div", { class: "w-cap", style: "margin-top:.8rem", text: "ضرب خانه‌به‌خانه (غلط برای دو گام):" }));
+    b.appendChild(h("div", { class: "w-cap", style: "margin-top:.8rem", text: "ضرب خانه‌به‌خانه (غلط برای ۳۰ سال):" }));
     b.appendChild(h("div", { class: "eqrow scroll" }, [mh]));
     b.appendChild(out);
     var pick = function (i, j) { si = i; sj = j; upd(); };
@@ -294,11 +294,11 @@
       terms.innerHTML = "(A²)" + sub("" + (si + 1) + (sj + 1)) + " = " + t.join(" + ") + " = " + span("c-red", fmt(A2[si][sj]));
       out.innerHTML =
         "<b>ضرب ماتریسی:</b> " + KC.tex("(A^2)_{" + (si + 1) + (sj + 1) + "} = " + fmt(A2[si][sj])) + "؛ " +
-        (paths.length ? "مسیرهای دوگامه: <br>" + paths.join("<br>") : "هیچ مسیر دوگامه‌ای از گروه " + fa(sj + 1) + " به گروه " + fa(si + 1) + " نیست.") +
+        (paths.length ? "مسیرهای ۳۰ ساله: <br>" + paths.join("<br>") : "هیچ مسیر ۳۰ ساله‌ای از گروه " + fa(sj + 1) + " به گروه " + fa(si + 1) + " نیست.") +
         "<br><b>ضرب خانه‌به‌خانه:</b> " + KC.tex("(A\\circ A)_{" + (si + 1) + (sj + 1) + "} = a_{" + (si + 1) + (sj + 1) + "}^2 = " + fmt(AH[si][sj])) + "؛ " +
         (KC.round(AH[si][sj], 6) === KC.round(A2[si][sj], 6)
           ? "اینجا اتفاقی هر دو یکی شدند، ولی روش غلط است."
-          : span("c-red", "غلط") + ". فقط به خود خانه‌ی " + KC.tex("a_{" + (si + 1) + (sj + 1) + "}") + " نگاه می‌کند و فراموش می‌کند که بعد از گام اول، آدم در گروه دیگری است.");
+          : span("c-red", "غلط") + ". فقط به خود خانه‌ی " + KC.tex("a_{" + (si + 1) + (sj + 1) + "}") + " نگاه می‌کند و فراموش می‌کند که بعد از ۱۵ سال اول، آدم در گروه دیگری است.");
     }
     var sample = h("div", { class: "w-btns" });
     [[2, 0], [0, 1], [0, 0], [1, 1]].forEach(function (c) {
@@ -461,7 +461,7 @@
     {
       id: "q6", level: "متوسط", regen: true,
       gen: function (first) { return { v: first ? [100, 50, 20] : [rnd(20, 120), rnd(10, 80), rnd(5, 50)] }; },
-      prompt: function (s) { return "یک جمعیت سه‌گروهی داریم: از گروه ۱ به ۲، ۹۰ درصد زنده می‌مانند؛ از گروه ۲ به ۳، ۸۰ درصد. گروه ۲ به ازای هر زن ۰٫۵ دختر و گروه ۳، ۰٫۳ دختر می‌آورد؛ گروه ۳ پس از یک گام بیرون می‌رود. ماتریس " + KC.tex("B") + " را بساز و حاصل این ضرب را حساب کن:" + KC.tex("B\\," + pmTex(s.v), true); },
+      prompt: function (s) { return "یک جمعیت سه‌گروهی داریم: از گروه ۱ به ۲، ۹۰ درصد زنده می‌مانند؛ از گروه ۲ به ۳، ۸۰ درصد. گروه ۲ به ازای هر زن ۰٫۵ دختر و گروه ۳، ۰٫۳ دختر می‌آورد؛ گروه ۳ گروه سنی بعدی ندارد و بیرون می‌رود. ماتریس " + KC.tex("B") + " را بساز و حاصل این ضرب را حساب کن:" + KC.tex("B\\," + pmTex(s.v), true); },
       fields: function (s) { var r = KC.matVec([[0, .5, .3], [.9, 0, 0], [0, .8, 0]], s.v); return r.map(function (x, k) { return { label: "خانه‌ی " + fa(k + 1), answer: x }; }); },
       hint: function () { return "اول ماتریس را بنویس: باروری‌ها در سطر اول، بقاها زیر قطر اصلی." + KC.tex("B = \\begin{pmatrix} 0 & ? & ? \\\\ ? & 0 & 0 \\\\ 0 & ? & 0 \\end{pmatrix}", true); },
       solution: function (s) {
@@ -483,7 +483,7 @@
       mc: function (s) {
         var a = A0[s.i][s.j];
         return [{ q: "کسی می‌گوید «کافی است " + KC.tex("a_{" + (s.i + 1) + (s.j + 1) + "}") + " را به توان دو برسانیم» (یعنی " + fmt(a * a) + "). چرا این درست نیست؟", correct: 0, options: [
-          "چون بعد از گام اول، آدم در گروه دیگری است؛ باید همه‌ی گروه‌های وسط راه (" + KC.tex("k") + ") را امتحان کرد و جمع زد.",
+          "چون بعد از ۱۵ سال اول، آدم در گروه دیگری است؛ باید همه‌ی گروه‌های وسط راه (" + KC.tex("k") + ") را امتحان کرد و جمع زد.",
           "چون به جای توان دو باید جذر گرفت.",
           "چون باید سطر و ستون را جابه‌جا کرد.",
           "درست است؛ دو روش همیشه یکی‌اند."] }];
