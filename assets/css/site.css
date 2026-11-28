@@ -304,3 +304,8 @@ footer.site { border-top: 1px solid var(--line); color: var(--muted); font-size:
 .mx-cell.pick { outline: 3px solid var(--red); outline-offset: 1px; }
 .c-orange { color: #b4560f; font-weight: 700; }
 .c-violet { color: #6a3fc1; font-weight: 700; }
+/* برچسب سطر و ستون: شماره + گروه سنی */
+.mx-cl div { flex-direction: column; height: auto; line-height: 1.15; padding-bottom: 2px; }
+.mx-cl b, .mx-rl b { font-weight: 600; }
+.mx-cl small, .mx-rl small { font-size: .68rem; color: #9a9a9a; white-space: nowrap; }
+.mx-rl.ages div { width: auto; min-width: 1.2rem; justify-content: flex-end; gap: .35rem; }

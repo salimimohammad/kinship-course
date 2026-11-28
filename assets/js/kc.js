@@ -53,6 +53,11 @@
 
   /* جمعیت نمونه‌ی همه‌ی درس‌ها */
   KC.ages = ["۰ تا ۱۴", "۱۵ تا ۲۹", "۳۰ تا ۴۴", "۴۵ تا ۵۹", "۶۰ تا ۷۴"];
+  /* برچسب گروه سنی برای سطر و ستون ماتریس‌های جمعیت نمونه */
+  KC.ageLabels = function (n) {
+    var a = ["0–14", "15–29", "30–44", "45–59", "60–74", "dead"];
+    return (n === 5 || n === 6) ? a : null;
+  };
   KC.toyA = function () { return [[0, .6, .4, 0, 0], [.97, 0, 0, 0, 0], [0, .96, 0, 0, 0], [0, 0, .93, 0, 0], [0, 0, 0, .85, 0]]; };
   KC.toyU = function () { var A = KC.toyA(); A[0] = [0, 0, 0, 0, 0]; return A; };
   KC.toyF = function () { var A = KC.toyA(); return A.map(function (r, i) { return i === 0 ? r : [0, 0, 0, 0, 0]; }); };
@@ -117,9 +122,10 @@
     var frame = KC.h("div", { class: "mx-frame" });
     if (o.labels) {
       var cl = KC.h("div", { class: "mx-cl" });
-      for (var j = 0; j < C; j++) cl.appendChild(KC.h("div", { text: String(j + 1) }));
-      var rl = KC.h("div", { class: "mx-rl" });
-      for (var i = 0; i < R; i++) rl.appendChild(KC.h("div", { text: String(i + 1) }));
+      var ag = (o.labels === "num") ? null : KC.ageLabels(Math.max(R, C));
+      for (var j = 0; j < C; j++) cl.appendChild(KC.h("div", { html: "<b>" + (j + 1) + "</b>" + (ag ? "<small>" + ag[j] + "</small>" : "") }));
+      var rl = KC.h("div", { class: "mx-rl" + (ag ? " ages" : "") });
+      for (var i = 0; i < R; i++) rl.appendChild(KC.h("div", { html: (ag ? "<small>" + ag[i] + "</small>" : "") + "<b>" + (i + 1) + "</b>" }));
       cl.style.gap = rl.style.gap = "2px";
       frame.appendChild(KC.h("div")); frame.appendChild(cl); frame.appendChild(rl);
     }
