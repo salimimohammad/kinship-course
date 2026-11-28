@@ -314,3 +314,8 @@ footer.site { border-top: 1px solid var(--line); color: var(--muted); font-size:
 .rule .rt { font-weight: 800; color: var(--coral-ink); font-size: 1.05rem; margin-bottom: .3rem; }
 .rule .rt::before { content: "★ "; }
 .rule p { margin: .4rem 0; }
+/* کارت‌های عدد */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .7rem; margin: .8rem 0; }
+.stat { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: .5rem .9rem; }
+.stat .sl { font-size: .82rem; color: var(--muted); }
+.stat .sv { font-size: 1.5rem; font-weight: 800; color: var(--coral-ink); direction: ltr; text-align: right; font-variant-numeric: tabular-nums; }
