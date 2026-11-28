@@ -297,3 +297,10 @@ footer.site { border-top: 1px solid var(--line); color: var(--muted); font-size:
 /* فرمول درون متن فارسی همیشه چپ‌به‌راست */
 .katex { direction: ltr; unicode-bidi: isolate; }
 .ltr { display: inline-block; direction: ltr; }
+/* رنگ‌های اضافه برای قطرهای N (درس ۲) و خانه‌ی انتخاب‌شده */
+.mx-cell.hl-k { background: #ececec; color: #4a4a4a; font-weight: 800; }
+.mx-cell.hl-o { background: #fde7d6; color: #b4560f; font-weight: 800; }
+.mx-cell.hl-v { background: #ece6fb; color: #6a3fc1; font-weight: 800; }
+.mx-cell.pick { outline: 3px solid var(--red); outline-offset: 1px; }
+.c-orange { color: #b4560f; font-weight: 700; }
+.c-violet { color: #6a3fc1; font-weight: 700; }

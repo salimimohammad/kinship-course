@@ -33,6 +33,24 @@
   KC.uncol = function (M) { return M.map(function (r) { return r[0]; }); };
   KC.e = function (n, i) { var v = new Array(n).fill(0); if (i >= 0 && i < n) v[i] = 1; return v; };
 
+
+  KC.identity = function (n) { var I = []; for (var i = 0; i < n; i++) I.push(KC.e(n, i)); return I; };
+  KC.matPow = function (A, k) { var R = KC.identity(A.length); for (var i = 0; i < k; i++) R = KC.matMul(R, A); return R; };
+  KC.matAdd = function (A, B) { return A.map(function (r, i) { return r.map(function (x, j) { return x + B[i][j]; }); }); };
+  KC.inverse = function (M) {
+    var n = M.length, A = M.map(function (r, i) { return r.concat(KC.e(n, i)); });
+    for (var c = 0; c < n; c++) {
+      var p = c; for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      var t = A[c]; A[c] = A[p]; A[p] = t; var d = A[c][c];
+      for (var j = 0; j < 2 * n; j++) A[c][j] /= d;
+      for (var r2 = 0; r2 < n; r2++) if (r2 !== c) { var f = A[r2][c]; for (var j2 = 0; j2 < 2 * n; j2++) A[r2][j2] -= f * A[c][j2]; }
+    }
+    return A.map(function (r) { return r.slice(n); });
+  };
+  /* U از روی چهار احتمال بقا */
+  KC.buildU = function (s) { var U = KC.identity(5).map(function (r) { return r.map(function () { return 0; }); }); for (var i = 0; i < 4; i++) U[i + 1][i] = s[i]; return U; };
+  KC.colSums = function (M) { return M[0].map(function (_, j) { var t = 0; for (var i = 0; i < M.length; i++) t += M[i][j]; return t; }); };
+
   /* جمعیت نمونه‌ی همه‌ی درس‌ها */
   KC.ages = ["۰ تا ۱۴", "۱۵ تا ۲۹", "۳۰ تا ۴۴", "۴۵ تا ۵۹", "۶۰ تا ۷۴"];
   KC.toyA = function () { return [[0, .6, .4, 0, 0], [.97, 0, 0, 0, 0], [0, .96, 0, 0, 0], [0, 0, .93, 0, 0], [0, 0, 0, .85, 0]]; };
@@ -346,5 +364,22 @@
       secs.forEach(function (s) { io.observe(s); });
     }
     refresh();
+  };
+
+  /* ---------- راه‌اندازی یک درس: ویجت‌ها، بررسی‌های سریع، آزمون، پیشرفت ---------- */
+  KC.bootLesson = function (lessonId, W, questions) {
+    document.addEventListener("DOMContentLoaded", function () {
+      KC.renderMath(document.body);
+      document.querySelectorAll(".widget[data-w]").forEach(function (el) {
+        var name = el.getAttribute("data-w");
+        var hd = KC.h("div", { class: "wh", text: el.getAttribute("data-title") || "آزمایشگاه" }), bd = KC.h("div", { class: "wb" });
+        el.appendChild(hd); el.appendChild(bd);
+        if (W[name]) { try { W[name](bd); } catch (e) { bd.textContent = "خطا در ساختن این بخش."; console.error(e); } }
+      });
+      KC.initQuickChecks();
+      var qz = document.getElementById("quiz");
+      if (qz && questions) new KC.Quiz(qz, lessonId, questions);
+      KC.initLesson(lessonId);
+    });
   };
 })();
