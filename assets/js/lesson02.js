@@ -102,30 +102,44 @@
      بخش ۳: توان‌های U
      ========================================================= */
   W.powers = function (b) {
-    var U = KC.buildU(S0), x = 2, sel = null;
+    var U = KC.buildU(S0), N = Nof(U), x = 4, sel = null;
+    var CLS = { 1: "hl-b", 2: "hl-g", 3: "hl-o", 4: "hl-r" };
     var pb = h("div", { class: "w-btns" }), mx = box(), out = h("div", { class: "w-out" });
-    var btns = [1, 2, 3, 4, 5].map(function (k) {
-      var bt = h("button", { class: "btn ghost small", type: "button", html: KC.tex("U^{" + k + "}"), onclick: function () { x = k; sel = null; upd(); } });
+    var btns = [0, 1, 2, 3, 4, 5].map(function (k) {
+      var bt = h("button", { class: "btn ghost small", type: "button", html: k ? KC.tex("U^{" + k + "}") : "تصویر کامل", onclick: function () { x = k; sel = null; upd(); } });
       pb.appendChild(bt); return bt;
     });
-    b.appendChild(h("div", { class: "w-cap", text: "توان را انتخاب کن، بعد روی یک خانه‌ی قرمز بزن:" }));
+    b.appendChild(h("div", { class: "w-cap", text: "این تصویر ثابت است: ستون = سن امروز (شروع)، سطر = سن بعد از چند گام (پایان). یک توان را انتخاب کن تا فقط قطر خودش روشن شود:" }));
     b.appendChild(pb); b.appendChild(mx); b.appendChild(out);
-    var M = new KC.Matrix(mx, { data: U, labels: true, cw: "3.4rem", onCell: function (i, j) { sel = [i, j]; upd(); } });
-    M.el.querySelector(".mx").insertBefore(h("span", { class: "mx-name", html: "" }), M.el.querySelector(".mx-frame"));
+    var M = new KC.Matrix(mx, { data: N, labels: true, cw: "3.4rem", onCell: function (i, j) { if (i > j) { x = i - j; sel = [i, j]; upd(); } } });
     function upd() {
-      btns.forEach(function (bt, k) { bt.className = "btn small" + (k + 1 === x ? "" : " ghost"); });
-      var P = KC.matPow(U, x).map(function (r) { return r.map(function (v) { return KC.round(v, 6); }); });
-      M.set(P); M.el.querySelector(".mx-name").innerHTML = KC.tex("U^{" + x + "}") + " <span class='op'>=</span>";
-      var nz = []; P.forEach(function (r, i) { r.forEach(function (v, j) { if (v) nz.push([i, j]); }); });
-      M.mark("hl-r", nz); M.mark("hl-g", sel ? [sel] : []);
-      if (!nz.length) { out.innerHTML = "همه‌ی خانه‌ها صفرند: بعد از " + fa(x) + " گام (" + fa(15 * x) + " سال) هیچ‌کس زنده نیست. بیشترین طول عمر در این مدل پنج گام است."; return; }
-      if (!sel) sel = nz[0];
-      M.mark("hl-g", [sel]);
-      var i = sel[0], j = sel[1], v = P[i][j];
-      if (!v) { out.innerHTML = "این خانه صفر است: از گروه " + fa(j + 1) + " در " + fa(x) + " گام نمی‌شود به گروه " + fa(i + 1) + " رسید. در هر گام دقیقاً یک گروه جلو می‌رویم."; return; }
-      var path = []; for (var k = j; k < i; k++) path.push(fmt(U[k + 1][k]));
-      out.innerHTML = KC.tex("(U^{" + x + "})_{" + (i + 1) + (j + 1) + "} = " + path.map(function (p) { return "\\rw{" + p + "}"; }).join(" \\times ") + " = \\hl{" + fmt(v) + "}") +
-        "<br>زنی که امروز " + ageW(j) + " است، " + fa(15 * x) + " سال بعد با احتمال " + span("c-red", fa(v)) + " زنده و " + ageW(i) + " است. یعنی باید " + fa(x) + " بار پشت سر هم زنده بماند؛ احتمال‌های بقای آبی در هم ضرب می‌شوند.";
+      btns.forEach(function (bt, k) { bt.className = "btn small" + (k === x ? "" : " ghost"); });
+      var marks = { "hl-b": [], "hl-g": [], "hl-o": [], "hl-r": [], "hl-k": [], "dim": [] };
+      for (var i = 0; i < 5; i++) for (var j = 0; j < 5; j++) {
+        var d = i - j;
+        if (d < 0) { marks.dim.push([i, j]); continue; }
+        if (d === 0) { (x === 0 ? marks["hl-k"] : marks.dim).push([i, j]); continue; }
+        if (x === 0 || x === d) marks[CLS[d]].push([i, j]); else marks.dim.push([i, j]);
+      }
+      Object.keys(marks).forEach(function (c) { M.mark(c, marks[c]); });
+      M.mark("pick", sel ? [sel] : []);
+      if (x === 0) {
+        out.innerHTML = "هر قطر رنگی یک توان U است: " + span("c-blue", "آبی U") + "، " + span("c-green", "سبز U²") + "، " + span("c-orange", "نارنجی U³") + "، " + span("c-red", "قرمز U⁴") + ". قطر اصلی (خاکستری) یعنی صفر گام: همان جای خودت. بالای قطر غیرممکن است؛ کسی جوان‌تر نمی‌شود. روی هر خانه‌ی رنگی بزن.";
+        return;
+      }
+      if (x === 5) {
+        out.innerHTML = "U⁵ یعنی ۵ گام (۷۵ سال). در این تصویر هیچ خانه‌ای ۵ گام فاصله ندارد؛ حتی نوزاد بعد از ۵ گام از گروه ۵ بیرون رفته است. پس U⁵ همه صفر است.";
+        return;
+      }
+      var cells = []; for (var j2 = 0; j2 + x < 5; j2++) cells.push([j2 + x, j2]);
+      if (!sel) sel = cells[0];
+      M.mark("pick", [sel]);
+      var i0 = sel[0], j0 = sel[1], v = N[i0][j0], path = [];
+      for (var k = j0; k < i0; k++) path.push(fmt(U[k + 1][k]));
+      var cols = cells.map(function (c) { return fa(c[1] + 1); }).join("، ");
+      out.innerHTML = KC.tex("U^{" + x + "}") + " یعنی " + fa(x) + " گام (" + fa(15 * x) + " سال). فقط این قطر عدد دارد و بقیه‌ی خانه‌های " + KC.tex("U^{" + x + "}") + " صفرند. ستون‌هایی که عدد دارند: " + cols + "؛ چون فقط کسی که از این گروه‌ها شروع کند، " + fa(x) + " گام بعد هنوز در مدل است." +
+        "<div class=\"eqline\">" + KC.tex("(U^{" + x + "})_{" + (i0 + 1) + (j0 + 1) + "} = " + path.map(function (p) { return "\\rw{" + p + "}"; }).join(" \\times ") + " = \\hl{" + fmt(v) + "}") + "</div>" +
+        "زنی که امروز " + ageW(j0) + " است، " + fa(15 * x) + " سال بعد با احتمال " + span("c-red", fa(v)) + " زنده و " + ageW(i0) + " است.";
     }
     upd();
   };
