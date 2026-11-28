@@ -350,3 +350,5 @@ table.kin-out tr.tot td, table.kin-out tr.tot th { border-top: 2px solid var(--i
 .kt-g { stroke: var(--green); stroke-width: 2.5; fill: none; }
 .kt-b { stroke: var(--blue); stroke-width: 2.5; fill: none; stroke-dasharray: 6 4; }
 .ar-g { fill: var(--green); } .ar-b { fill: var(--blue); }
+tr.selrow td { background: var(--red-bg); color: var(--red); font-weight: 700; }
+.c-orange { color: #b4560f; font-weight: 700; }
