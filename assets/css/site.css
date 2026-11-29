@@ -392,3 +392,8 @@ table.parbars td:nth-child(2) { min-width: 9rem; width: 40%; }
 .pbar3.empty { background: none; color: var(--muted); height: auto; }
 .pbar3 i { display: block; height: 100%; }
 .pbar3 i.p0 { background: #f2c14e; } .pbar3 i.p1 { background: #e07a5f; } .pbar3 i.p2 { background: var(--blue); }
+
+/* ---------- درس ۱۰: علت مرگ ---------- */
+.sw.cz0, .pbar3 i.cz0 { background: #c0392b; }
+.sw.cz1, .pbar3 i.cz1 { background: #8e44ad; }
+.sw.cz2, .pbar3 i.cz2 { background: #f2c14e; }
