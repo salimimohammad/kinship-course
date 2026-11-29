@@ -397,3 +397,15 @@ table.parbars td:nth-child(2) { min-width: 9rem; width: 40%; }
 .sw.cz0, .pbar3 i.cz0 { background: #c0392b; }
 .sw.cz1, .pbar3 i.cz1 { background: #8e44ad; }
 .sw.cz2, .pbar3 i.cz2 { background: #f2c14e; }
+
+/* ---------- درس ۱۱: کوواریانس و توزیع ---------- */
+table.covmat { direction: ltr; font-size: .8rem; }
+table.covmat td, table.covmat th { text-align: center; padding: .25em .4em; font-variant-numeric: tabular-nums; }
+table.covmat td.dg { background: var(--blue-bg); color: var(--blue); font-weight: 700; }
+table.covmat td.ng { background: #fbeee3; color: #b4560f; font-weight: 700; }
+table.covmat td.ps { background: var(--green-bg); color: var(--green); }
+.distbars { display: flex; align-items: flex-end; gap: 4px; height: 140px; margin: .8rem 0; direction: ltr; overflow-x: auto; }
+.distbars .db { flex: 1 0 24px; max-width: 48px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.distbars .db i { display: block; width: 100%; background: var(--line); border-radius: 3px 3px 0 0; }
+.distbars .db.in i { background: var(--blue); }
+.distbars .db span { font-size: .75rem; color: var(--muted); margin-top: 2px; }
