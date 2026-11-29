@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>درس ۱۳: از نظریه به داده — درس‌نامه‌ی ماتریس کسول</title>
+<meta name="description" content="درس ۱۳ دوره‌ی جمعیت‌شناسی خویشاوندی کسول: از داده‌ی HMD، HFD و WPP به ماتریس‌های U و F و اجرای مدل‌ها با بسته‌ی DemoKin در R؛ با سازنده‌ی کد و مترجم کدهای خویشاوندی.">
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script defer src="../../assets/katex/katex.min.js"></script>
+<script defer src="../../assets/katex/auto-render.min.js"></script>
+<script defer src="../../assets/js/kc.js"></script>
+<script defer src="../../assets/js/quiz.js"></script>
+<script defer src="../../assets/js/lesson13.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="in">
+    <a class="brand" href="../../">درس‌نامه‌ی <span>ماتریس کسول</span></a>
+    <nav><a href="../../">همه‌ی درس‌ها</a><a href="../12/">درس ۱۲</a><a href="#quiz-sec">آزمون</a></nav>
+  </div>
+  <div class="progressbar" aria-hidden="true"><i></i></div>
+</header>
+
+<div class="wrap lesson-layout">
+<aside class="toc" aria-label="فهرست درس">
+  <div class="t">درس ۱۳</div>
+  <ol></ol>
+</aside>
+
+<main class="lesson">
+
+
+
+
+
+<section class="sec" id="goal">
+<h1 data-short="هدف درس">درس ۱۳: از نظریه به داده</h1>
+<p class="lead">دوازده درس مدل ساختیم و همه را روی جمعیت نمونه‌ی پنج‌گروهی با دست حساب کردیم. در این درس همان مدل‌ها را با <strong>داده‌ی واقعی</strong> و گروه‌های سنی یک‌ساله اجرا می‌کنیم. ابزار اصلی بسته‌ی <strong>DemoKin</strong> در R است (ویلیامز، آلبورس-گوتیرس و همکاران، با مشارکت کسول). معادله‌ی تازه‌ای نداریم؛ فقط باید بدانیم داده را از کجا بیاوریم، چطور به \(U\) و \(F\) تبدیل کنیم و خروجی را چطور بخوانیم.</p>
+<p><strong>پیش‌نیاز:</strong> <a href="../04/">درس ۴</a> تا <a href="../09/">درس ۹</a>. نصب R و RStudio. لازم نیست برنامه‌نویس باشی؛ کدها آماده‌اند و فقط سال یا کشور را عوض می‌کنی.</p>
+<div class="note"><div class="legend">
+  <span><i class="sw b"></i> آبی: \(U\) (بقا)</span>
+  <span><i class="sw g"></i> سبز: \(F\) و \(\pi\) (باروری)</span>
+  <span><i class="sw r"></i> قرمز: خروجی</span>
+  <span><i class="sw k"></i> خاکستری: برچسب‌ها</span>
+</div><p style="margin:.4rem 0 0"><span class="c-orange">نارنجی</span>: نام آرگومان‌ها و کدهای DemoKin.</p></div>
+<p><strong>بعد از این درس می‌توانی:</strong></p>
+<ul>
+<li>داده‌ی مرگ و باروری را از HMD، HFD یا WPP بگیری و بدانی کدام ستون به کار می‌آید.</li>
+<li>بفهمی DemoKin از بردارهای \(p\) و \(f\) چطور \(U\) و \(F\) می‌سازد.</li>
+<li>کد هر یک از مدل‌های درس ۴ تا ۱۰ را بنویسی و خروجی را با کدهای نام خویشاوند بخوانی.</li>
+<li>بدانی کدام مدل‌های دوره در بسته هست و کدام نه (تصادفی، دودمان).</li>
+<li>یک پرسش پژوهشی را به مدل مناسب وصل کنی.</li>
+</ul>
+</section>
+
+<section class="sec" id="story">
+<h2 data-short="کجای داستان؟">این درس کجای داستان خویشاوندی است؟</h2>
+<div class="tbl"><table>
+<thead><tr><th>درس</th><th>چه کردیم</th><th>تابع DemoKin</th></tr></thead>
+<tbody>
+<tr><td>۴ تا ۶</td><td>مدل پایه</td><td class="ltr">kin(time_invariant = TRUE)</td></tr>
+<tr><td>۷</td><td>نرخ متغیر در زمان</td><td class="ltr">kin(time_invariant = FALSE)</td></tr>
+<tr><td>۸</td><td>دوجنسی</td><td class="ltr">kin2sex()</td></tr>
+<tr><td>۹</td><td>چندحالته (پاریته، تحصیلات)</td><td class="ltr">kin_multi_stage(), kin_multi_stage_time_variant_2sex()</td></tr>
+<tr><td>۱۰</td><td>علت مرگ</td><td><span class="ltr">kin2sex()</span> با <span class="ltr">Hf</span> و <span class="ltr">Hm</span> (نسخه‌ی GitHub)</td></tr>
+<tr><td>۱۱ و ۱۲</td><td>تصادفی، دودمان</td><td>هنوز در بسته نیست</td></tr>
+<tr><td><strong>۱۳ (این درس)</strong></td><td><strong>اجرا با داده‌ی واقعی</strong></td><td></td></tr>
+</tbody></table></div>
+<p>این درس داستان را تمام می‌کند: همان شبکه‌ی چهارده خویشاوند درس ۵، این بار با ۱۰۱ گروه سنی و نرخ‌های یک کشور واقعی.</p>
+</section>
+
+<section class="sec" id="why">
+<h2 data-short="چرا لازم است؟">چرا به این درس نیاز داریم؟</h2>
+<div class="tbl"><table>
+<thead><tr><th>پرسش واقعی</th><th>ابزار این درس</th><th>بخش</th></tr></thead>
+<tbody>
+<tr><td>نرخ‌های یک کشور را از کجا بیاورم؟</td><td>HMD، HFD، WPP</td><td>۱</td></tr>
+<tr><td>با جدول عمر و ASFR چطور \(U\) و \(F\) بسازم؟</td><td>تبدیل داده</td><td>۲</td></tr>
+<tr><td>مادر زن ۳۵ ساله‌ی سوئدی با چه احتمالی زنده است؟</td><td class="ltr">kin()</td><td>۴</td></tr>
+<tr><td>مدل درس ۷، ۸ یا ۹ را چطور اجرا کنم؟</td><td>توابع دیگر</td><td>۵ تا ۷</td></tr>
+<tr><td>نتیجه را چطور گزارش کنم و به چه چیزی اعتماد نکنم؟</td><td>محدودیت‌ها</td><td>۹</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="sec" id="s1">
+<h2 data-short="۱. داده">۱. داده از کجا می‌آید؟</h2>
+<p>برای مدل پایه دو بردار به تفکیک سن یک‌ساله لازم است:</p>
+<div class="tbl"><table>
+<thead><tr><th>بردار</th><th>معنا</th><th>منبع</th><th>ستون</th></tr></thead>
+<tbody>
+<tr><td>\(p\)</td><td>احتمال زنده ماندن از سن \(x\) به \(x+1\)</td><td>HMD (جدول عمر زنان یک‌ساله)، WPP</td><td>\(p = 1 - q_x\)</td></tr>
+<tr><td>\(f\)</td><td>نرخ باروری ویژه‌ی سن (همه‌ی فرزندان)</td><td>HFD، WPP</td><td>ASFR</td></tr>
+</tbody></table></div>
+<p>برای مدل نرخ متغیر همین دو را به شکل ماتریس می‌دهیم: سطرها سن، ستون‌ها سال (و اختیاراً جمعیت \(n\) برای ساختن \(\pi\)). برای دوجنسی باروری مردان هم لازم است، که کمتر در دسترس است (کسول ۲۰۲۲ از فرانسه استفاده کرد).</p>
+<p>داده‌ی سوئد ۱۹۰۰ تا ۲۰۱۵ داخل بسته است: <span class="ltr c-orange">swe_px</span> (احتمال بقا)، <span class="ltr c-orange">swe_Sx</span> (نسبت بقا)، <span class="ltr c-orange">swe_asfr</span> و <span class="ltr c-orange">swe_pop</span>. برای دوجنسی <span class="ltr c-orange">fra_surv_sex</span> و <span class="ltr c-orange">fra_asfr_sex</span> (فرانسه ۲۰۱۲) و برای پاریته <span class="ltr c-orange">svk_*</span> (اسلواکی). پس برای شروع به هیچ فایلی نیاز نیست.</p>
+<p class="note"><strong>پیوند با خویشاوندی:</strong> داده‌ی دوره‌ای (یک سال) معنایش این است که فرد کانونی و همه‌ی خویشاوندانش تمام عمر با نرخ‌های همان سال زندگی کرده‌اند (درس ۴)؛ ماتریس سال‌ها این فرض را برمی‌دارد (درس ۷).</p>
+</section>
+
+<section class="sec" id="s2">
+<h2 data-short="۲. داده به U و F">۲. از داده به \(U\) و \(F\)</h2>
+<p>DemoKin از دو بردار \(p\) و \(f\) همان ماتریس‌های درس ۱ را می‌سازد. این خطوط از کد خود بسته است (تابع <span class="ltr">kin_time_invariant</span>):</p>
+<pre class="rcode">Ut[row(Ut)-1 == col(Ut)] &lt;- p[-ages]   # subdiagonal: survival
+Ut[ages, ages] = p[ages]               # open age interval stays
+ft[1, 1:ages] = f * birth_female       # first row: daughters</pre>
+<p>به زبان معادله:</p>
+$$ \rw{U_{x+1,\,x}} = p_x, \qquad \rw{U_{\omega,\,\omega}} = p_\omega $$
+$$ \cl{F_{1,\,x}} = \text{birth\_female} \times f_x, \qquad \text{birth\_female} = \frac{1}{1 + \text{SRB}} \approx \frac{1}{2.04} $$
+<ul>
+<li><strong>بازه‌ی سنی باز:</strong> آخرین گروه (مثلاً ۱۰۰+) با احتمال \(p_\omega\) در خودش می‌ماند. در جمعیت نمونه‌ی ما بقای گروه آخر صفر بود.</li>
+<li><strong>SRB:</strong> نسبت جنسی در تولد (پسر به ازای هر دختر، حدود ۱٫۰۴). اگر \(f\) خودش باروری دختران است، <span class="ltr c-orange">birth_female = 1</span>.</li>
+<li><strong>\(\pi\):</strong> اگر داده نشود، از جمعیت پایدار \(A = U + F\) ساخته می‌شود (درس ۳)؛ دقیقاً همان کاری که با دست کردیم.</li>
+<li><strong>مردگان:</strong> بسته به هر سن یک حالت «مرده» هم اضافه می‌کند (خانه‌های \(1 - p\))؛ همان ایده‌ی درس ۱۰ با یک علت.</li>
+</ul>
+<p><strong>با دست در جمعیت نمونه.</strong> دختران ۰٫۶ و ۰٫۴ را اگر به زبان DemoKin بنویسیم، \(f\) همه‌ی فرزندان است:</p>
+$$ f = \frac{F}{\text{birth\_female}} = 2.04 \times (0.6,\ 0.4) = \hl{(1.224,\ 0.816)} $$
+<p><strong>یک نکته‌ی مهم درباره‌ی \(S_x\).</strong> اگر به جای احتمال بقا (\(p_x\)) از نسبت بقا (\(S_x = L_{x+1}/L_x\)) استفاده کنی، راهنمای بسته می‌گوید باروری هم باید با سال-نفر زنان تعدیل شود (پرستون و همکاران، ۲۰۰۱). اگر مطمئن نیستی، \(p_x\) را به کار ببر.</p>
+<div class="widget" data-w="conv" data-title="آزمایشگاه: birth_female و یک اشتباه رایج"></div>
+<p class="note"><strong>پیوند با خویشاوندی:</strong> همه‌ی چیزهای درس ۱ تا ۳ (\(U\)، \(F\)، \(\pi\)) اینجا داخل بسته ساخته می‌شوند؛ ما فقط \(p\) و \(f\) می‌دهیم.</p>
+</section>
+
+<section class="sec" id="s3">
+<h2 data-short="۳. نصب و اجرا">۳. نصب و اولین اجرا</h2>
+<p>دو نسخه هست: نسخه‌ی CRAN (۱٫۰٫۳، خرداد ۲۰۲۳) و نسخه‌ی توسعه در GitHub (۱٫۱٫۰) که علت مرگ، چندحالته‌ی دوجنسی با نرخ متغیر و گزینه‌ی <span class="ltr c-orange">fast</span> را هم دارد. برای این درس نسخه‌ی GitHub را پیشنهاد می‌کنیم:</p>
+<pre class="rcode">install.packages("remotes")                 # only once
+remotes::install_github("IvanWilli/DemoKin") # needs a C++ compiler (Rtools on Windows)
+library(DemoKin)
+
+# Sweden 2015, built into the package
+p_2015 &lt;- swe_px[, "2015"]
+f_2015 &lt;- swe_asfr[, "2015"]
+
+# one-sex, time-invariant (lessons 4 to 6)
+res &lt;- kin(p = p_2015, f = f_2015, time_invariant = TRUE)
+head(res$kin_summary)</pre>
+<p>اگر کامپایلر C++ نداری، <span class="ltr">install.packages("DemoKin")</span> نسخه‌ی CRAN را نصب می‌کند؛ توابع <span class="ltr">kin</span>، <span class="ltr">kin2sex</span> و <span class="ltr">kin_multi_stage</span> در آن هستند، اما علت مرگ و <span class="ltr">fast</span> نه.</p>
+<div class="note"><strong>قاعده‌ی طلایی در این درس:</strong> بسته همان معادله‌ی درس ۴ را اجرا می‌کند: خویشاوندان یک سال بعد = آن‌هایی که هستند و زنده می‌مانند (\(U k\)) + آن‌هایی که در این سال به دنیا می‌آیند (یارانه). فقط فاصله‌ی زمانی به جای ۱۵ سال، یک سال است.</div>
+<div class="widget" data-w="build" data-title="آزمایشگاه: سازنده‌ی کد R"></div>
+</section>
+
+<section class="sec" id="s4">
+<h2 data-short="۴. خروجی">۴. خواندن خروجی</h2>
+<p>خروجی دو جدول دارد:</p>
+<div class="tbl"><table>
+<thead><tr><th>جدول</th><th>ستون‌ها</th><th>معادل در درس‌ها</th></tr></thead>
+<tbody>
+<tr><td class="ltr">kin_full</td><td class="ltr">kin, age_kin, age_focal, living, dead, cohort, year</td><td>توزیع سنی کامل \(k(x)\) (درس ۴)؛ <span class="ltr">dead</span> همان مرگ‌های درس ۱۰</td></tr>
+<tr><td class="ltr">kin_summary</td><td class="ltr">age_focal, kin, count_living, mean_age, sd_age, count_dead, count_cum_dead, mean_age_lost</td><td>مجموع بر سن خویشاوند (درس ۶)</td></tr>
+</tbody></table></div>
+<p>نام خویشاوندان در DemoKin با حروف کسول فرق دارد (جدول <span class="ltr">demokin_codes</span>):</p>
+<div class="tbl"><table>
+<thead><tr><th>DemoKin</th><th>کسول</th><th>خویشاوند</th><th>ضریب GKP</th></tr></thead>
+<tbody>
+<tr><td class="ltr">d</td><td>a</td><td>دختران</td><td>۲</td></tr>
+<tr><td class="ltr">gd</td><td>b</td><td>نوه‌ها</td><td>۴</td></tr>
+<tr><td class="ltr">ggd</td><td>c</td><td>نتیجه‌ها</td><td>۸</td></tr>
+<tr><td class="ltr">m</td><td>d</td><td>مادر</td><td>۲</td></tr>
+<tr><td class="ltr">gm</td><td>g</td><td>مادربزرگ</td><td>۴</td></tr>
+<tr><td class="ltr">ggm</td><td>h</td><td>مادرِ مادربزرگ</td><td>۸</td></tr>
+<tr><td class="ltr">os</td><td>m</td><td>خواهران بزرگ‌تر</td><td>۲</td></tr>
+<tr><td class="ltr">ys</td><td>n</td><td>خواهران کوچک‌تر</td><td>۲</td></tr>
+<tr><td class="ltr">nos</td><td>p</td><td>خواهرزاده از بزرگ‌ترها</td><td>۴</td></tr>
+<tr><td class="ltr">nys</td><td>q</td><td>خواهرزاده از کوچک‌ترها</td><td>۴</td></tr>
+<tr><td class="ltr">oa</td><td>r</td><td>خاله‌ی بزرگ‌تر از مادر</td><td>۴</td></tr>
+<tr><td class="ltr">ya</td><td>s</td><td>خاله‌ی کوچک‌تر از مادر</td><td>۴</td></tr>
+<tr><td class="ltr">coa</td><td>t</td><td>دخترخاله از خاله‌ی بزرگ‌تر</td><td>۸</td></tr>
+<tr><td class="ltr">cya</td><td>v</td><td>دخترخاله از خاله‌ی کوچک‌تر</td><td>۸</td></tr>
+</tbody></table></div>
+<p>(راهنمای بسته برای <span class="ltr">ggd</span> ضریب ۴ آورده؛ اما نتیجه‌ها از هشت دودمان مستقل می‌آیند، پس با منطق درس ۸ ضریب ۸ است.) کدهای جمعی <span class="ltr">s</span> (همه‌ی خواهران)، <span class="ltr">a</span>، <span class="ltr">c</span> و <span class="ltr">n</span> هم هستند. اشتباه خطرناک: «d» در DemoKin دختر است، اما در مقاله‌ی کسول مادر. تابع <span class="ltr">rename_kin()</span> کدها را به نام کامل انگلیسی تبدیل می‌کند و <span class="ltr">plot_diagram()</span> شکل شبکه‌ی درس ۵ را با عددها می‌کشد.</p>
+<p><strong>نتیجه‌ی سوئد ۲۰۱۵، زن ۳۵ ساله</strong> (از راهنمای نسخه‌ی CRAN؛ خط زنانه):</p>
+<div class="tbl"><table>
+<thead><tr><th>خویشاوند</th><th>count_living</th><th>mean_age</th></tr></thead>
+<tbody>
+<tr><td>مادر (m)</td><td class="c-red">۰٫۹۳</td><td>۶۵٫۴</td></tr>
+<tr><td>مادربزرگ (gm)</td><td class="c-red">۰٫۱۸</td><td>۸۸٫۶</td></tr>
+<tr><td>دختران (d)</td><td class="c-red">۰٫۷۰</td><td>۵٫۵</td></tr>
+<tr><td>خواهران بزرگ‌تر (os)</td><td class="c-red">۰٫۴۳</td><td>۴۰٫۲</td></tr>
+<tr><td>خواهران کوچک‌تر (ys)</td><td class="c-red">۰٫۴۷</td><td>۲۸٫۵</td></tr>
+<tr><td>خاله‌ها (oa + ya)</td><td class="c-red">۰٫۳۷ + ۰٫۴۵</td><td>۷۰٫۰ و ۵۸٫۹</td></tr>
+<tr><td>دخترخاله‌ها (coa + cya)</td><td class="c-red">۰٫۳۸ + ۰٫۴۲</td><td>۳۹٫۲ و ۲۷٫۶</td></tr>
+</tbody></table></div>
+<p><strong>با دست با GKP (درس ۸):</strong> والدین زنده ≈ ۲ × ۰٫۹۳ = ۱٫۸۶؛ خواهر و برادر ≈ ۲ × (۰٫۴۳ + ۰٫۴۷) = ۱٫۸۰؛ عموزاده و خاله‌زاده ≈ ۸ × ۰٫۸۰ = ۶٫۴.</p>
+<div class="qc" data-answer="3.28" data-tol="0.01" data-show="۴ × (۰٫۳۷ + ۰٫۴۵) = ۳٫۲۸">با GKP، تعداد همه‌ی خاله‌ها، عمه‌ها، عموها و دایی‌های زنده‌ی این زن ۳۵ ساله چقدر است؟</div>
+<div class="widget" data-w="codes" data-title="آزمایشگاه: مترجم کدها"></div>
+<p class="note"><strong>پیوند با خویشاوندی:</strong> همان منطق جمعیت نمونه: خاله‌ی بزرگ‌تر پیرتر است و دخترخاله‌اش هم پیرتر.</p>
+</section>
+
+<section class="sec" id="s5">
+<h2 data-short="۵. نرخ متغیر">۵. نرخ متغیر در زمان (درس ۷)</h2>
+<pre class="rcode">res_tv &lt;- kin(p = swe_px, f = swe_asfr, n = swe_pop,
+              time_invariant = FALSE,
+              output_cohort = 1960,
+              output_kin = c("d", "gd", "ggd", "m", "gm", "ggm"))</pre>
+<ul>
+<li>\(p\) و \(f\) ماتریس‌اند: سطر = سن، ستون = سال.</li>
+<li><strong><span class="ltr c-orange">output_cohort</span>:</strong> نگاه نسلی (فرد کانونی متولد ۱۹۶۰ در همه‌ی سنینش). <strong><span class="ltr c-orange">output_period</span>:</strong> نگاه دوره‌ای (همه‌ی افراد کانونی در یک سال تقویمی). همان مثلث لکسیس درس ۷.</li>
+<li><strong>پیام <span class="ltr">«Assuming stable population before 1900»</span>:</strong> چون مادران و مادربزرگ‌های افراد اول سری پیش از شروع داده به دنیا آمده‌اند، بسته فرض می‌کند پیش از سال اول نرخ‌ها ثابت بوده‌اند (همان شرط اولیه‌ی درس ۷).</li>
+<li>\(n\) (جمعیت) اختیاری است و برای ساختن \(\pi\) هر سال به کار می‌رود.</li>
+</ul>
+</section>
+
+<section class="sec" id="s6">
+<h2 data-short="۶. دوجنسی">۶. دوجنسی (درس ۸)</h2>
+<pre class="rcode">fra_surv_f &lt;- fra_surv_sex[, "pf"]; fra_surv_m &lt;- fra_surv_sex[, "pm"]
+fra_fert_f &lt;- fra_asfr_sex[, "ff"]; fra_fert_m &lt;- fra_asfr_sex[, "fm"]
+
+res2 &lt;- kin2sex(pf = fra_surv_f, pm = fra_surv_m,
+                ff = fra_fert_f, fm = fra_fert_m,
+                time_invariant = TRUE, sex_focal = "f", birth_female = .5)
+
+# androgynous approximation: female rates for both sexes
+res_andro &lt;- kin2sex(fra_surv_f, fra_surv_f, fra_fert_f, fra_fert_f,
+                     sex_focal = "f", birth_female = .5)</pre>
+<p>خروجی یک ستون <span class="ltr c-orange">sex_kin</span> هم دارد. در دوجنسی «m» یعنی والد (مادر یا پدر) و «d» یعنی فرزند؛ جنس را از <span class="ltr">sex_kin</span> بخوان. سه راه درس ۸ همین‌جا قابل مقایسه‌اند: دوجنسی کامل، تقریب بی‌جنسیت (نرخ‌های زنان برای هر دو) و ضریب GKP روی خروجی <span class="ltr">kin()</span>. راهنمای بسته می‌گوید تقریب بی‌جنسیت برای بیشتر خویشاوندان خوب است و برای پدربزرگ‌ها کمتر؛ همان نتیجه‌ی درس ۸.</p>
+</section>
+
+<section class="sec" id="s7">
+<h2 data-short="۷. چندحالته و علت">۷. چندحالته و علت مرگ (درس ۹ و ۱۰)</h2>
+<pre class="rcode"># parity, Slovakia (Caswell 2020)
+res_par &lt;- kin_multi_stage(U = svk_Uxs, f = svk_fxs, D = svk_pxs, H = svk_Hxs,
+                           birth_female = 1, parity = TRUE)
+
+# two causes of death (GitHub version)
+Hf &lt;- matrix(c(.5, 1), nrow = 2, ncol = length(fra_surv_f))
+Hm &lt;- matrix(c(.33, 1), nrow = 2, ncol = length(fra_surv_f))
+Hf[, 1:50] &lt;- Hm[, 1:50] &lt;- 1
+res_cod &lt;- kin2sex(fra_surv_f, fra_surv_m, fra_fert_f, fra_fert_m,
+                   Hf = Hf, Hm = Hm, time_invariant = TRUE)</pre>
+<ul>
+<li><strong><span class="ltr">kin_multi_stage</span>:</strong> \(U\) انتقال بین حالت‌ها در هر سن، \(D\) بقا در هر حالت، \(f\) باروری در هر حالت و \(H\) حالت نوزاد (همان بلوک‌های درس ۹). با <span class="ltr">parity = FALSE</span> برای حالت‌های دیگر (مثل تحصیلات) هم کار می‌کند.</li>
+<li><strong><span class="ltr">kin_multi_stage_time_variant_2sex</span>:</strong> چندحالته، دوجنسی و با نرخ متغیر؛ لیست ماتریس‌ها برای هر سال می‌گیرد.</li>
+<li><strong><span class="ltr">Hf</span> و <span class="ltr">Hm</span>:</strong> برای هر علت یک سطر و برای هر سن یک ستون. بسته مرگ کل را به نسبت خطرها بین علت‌ها تقسیم می‌کند (همان ماتریس \(\hat M\) درس ۱۰)؛ خروجی ستون‌های <span class="ltr">deadcause1</span>، <span class="ltr">deadcause2</span> و … دارد.</li>
+</ul>
+</section>
+
+<section class="sec" id="s8">
+<h2 data-short="۸. شیوع">۸. شیوع (درس ۶)</h2>
+<p>بسته تابع جدایی برای شیوع ندارد؛ روش سالیوان درس ۶ را روی <span class="ltr">kin_full</span> اجرا می‌کنیم: تعداد زنده در هر سن خویشاوند ضربدر شیوع در همان سن، بعد جمع.</p>
+<pre class="rcode">library(dplyr)
+prev &lt;- res$kin_full %&gt;%
+  mutate(w = .005 * exp(.05 * age_kin),   # illustrative prevalence by age
+         sick = living * w) %&gt;%
+  summarise(sick = sum(sick), living = sum(living), .by = c(kin, age_focal))</pre>
+<p>شیوع بالا فرضی است (مثال راهنمای بسته)؛ برای پژوهش واقعی باید از داده‌ی اپیدمیولوژیک آمده باشد.</p>
+</section>
+
+<section class="sec" id="s9">
+<h2 data-short="۹. محدودیت‌ها">۹. محدودیت‌ها و آنچه در بسته نیست</h2>
+<ul>
+<li><strong>پیش‌بینی نیست:</strong> نتیجه می‌گوید «اگر فقط این نرخ‌ها در کار بودند، شبکه چنین می‌شد». فاصله با داده‌ی پیمایشی اثر چیزهایی است که در مدل نیستند.</li>
+<li><strong>مهاجرت ندارد:</strong> فرد کانونی یک زن میانگین است که همیشه در آن کشور بوده و خانواده‌اش هم.</li>
+<li><strong>همگنی:</strong> همه‌ی زنان نرخ‌های یکسان دارند؛ ناهمگنی بین خانواده‌ها جز از راه مدل چندحالته وارد نمی‌شود.</li>
+<li><strong>میانگین، نه واریانس:</strong> مدل تصادفی درس ۱۱ و دودمان درس ۱۲ هنوز در بسته نیستند. کسول (۲۰۲۴) می‌گوید شباهت ریاضی افزودنشان را آسان می‌کند؛ تا آن موقع باید ماتریس‌ها را خودت بسازی (همان کاری که در آزمایشگاه‌های سایت شده).</li>
+<li><strong>زمان مرگ‌ها:</strong> در نسخه‌ی تازه زنده‌ها «موجودی» اول بازه‌اند و مرگ‌ها «جریان» طول بازه؛ در مقایسه‌ی نسخه‌ها این را در نظر بگیر.</li>
+</ul>
+</section>
+
+<section class="sec" id="quiz-sec" data-nodone>
+<h2 data-short="آزمون">آزمون</h2>
+<p>سؤال‌هایی که «سؤال دیگر» دارند، با عددهای تازه تکرار می‌شوند.</p>
+<div id="quiz"></div>
+</section>
+
+<section class="sec" id="mist">
+<h2 data-short="اشتباه‌های رایج">اشتباه‌های رایج</h2>
+<ol>
+<li><strong>دادن باروری دختران با <span class="ltr">birth_female</span> پیش‌فرض.</strong> بسته دوباره تقسیم می‌کند و همه‌ی نوادگان کوچک می‌شوند.</li>
+<li><strong>یکی گرفتن کدهای DemoKin و کسول.</strong> d در DemoKin دختر است و در مقاله مادر؛ m در DemoKin مادر است و در مقاله خواهر بزرگ‌تر.</li>
+<li><strong>\(q_x\) به جای \(p_x\).</strong> \(p\) احتمال زنده ماندن است؛ اگر \(q_x\) بدهی، تقریباً همه در سال اول می‌میرند.</li>
+<li><strong>گروه‌های سنی پنج‌ساله با کد یک‌ساله.</strong> بسته هر سطر را یک سال می‌گیرد؛ داده‌ی پنج‌ساله باید اول به یک‌ساله تبدیل شود.</li>
+<li><strong>نتیجه را پیش‌بینی دانستن.</strong> مدل نشان می‌دهد نرخ‌ها چه شبکه‌ای می‌سازند؛ نه شمارش واقعی خویشاوندان.</li>
+</ol>
+</section>
+
+<section class="sec" id="gloss" data-nodone>
+<h2 data-short="واژه‌نامه">واژه‌نامه</h2>
+<div class="tbl"><table>
+<thead><tr><th>فارسی</th><th>انگلیسی</th><th>معنی کوتاه</th></tr></thead>
+<tbody>
+<tr><td>احتمال بقا</td><td>survival probability (\(p_x\))</td><td>زنده ماندن از \(x\) به \(x+1\)</td></tr>
+<tr><td>نسبت بقا</td><td>survival ratio (\(S_x\))</td><td>\(L_{x+1} \div L_x\)</td></tr>
+<tr><td>نرخ باروری ویژه‌ی سن</td><td>ASFR</td><td>تولد به ازای هر زن در هر سن</td></tr>
+<tr><td>نسبت جنسی در تولد</td><td>SRB</td><td>پسر به ازای هر دختر</td></tr>
+<tr><td>بازه‌ی سنی باز</td><td>open age interval</td><td>گروه آخر مثل ۱۰۰+</td></tr>
+<tr><td>نگاه نسلی / دوره‌ای</td><td>cohort / period output</td><td>یک نسل در همه‌ی سنین / همه‌ی سنین در یک سال</td></tr>
+<tr><td>HMD / HFD / WPP</td><td></td><td>پایگاه مرگ، پایگاه باروری، چشم‌انداز جمعیت سازمان ملل</td></tr>
+</tbody></table></div>
+<p><strong>پایان دوره:</strong> از یک ماتریس پنج‌درپنج شروع کردیم و به شبکه‌ی کامل خویشاوندی با داده‌ی واقعی رسیدیم. همه‌ی مدل‌ها یک معادله بودند: خویشاوندان بعد = آن‌هایی که هستند و می‌مانند + آن‌هایی که می‌آیند؛ فقط بردار و ماتریس‌ها بزرگ‌تر شدند (زمان، جنس، حالت، علت مرگ، کوواریانس، نسل).</p>
+<div class="pager"><a href="../12/">→ درس ۱۲</a><a href="../../">همه‌ی درس‌ها ←</a></div>
+</section>
+
+</main>
+</div>
+
+<footer class="site">درس‌نامه‌ی ماتریس کسول و جمعیت‌شناسی خویشاوندی · بر پایه‌ی مقاله‌های هال کسول و دوره‌ی IDEM 128 مؤسسه‌ی ماکس پلانک<br>محمد سلیمی · <a href="mailto:salimi.mohammad@gmail.com" class="ltr">salimi.mohammad@gmail.com</a></footer>
+</body>
+</html>
