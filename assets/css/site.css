@@ -409,3 +409,13 @@ table.covmat td.ps { background: var(--green-bg); color: var(--green); }
 .distbars .db i { display: block; width: 100%; background: var(--line); border-radius: 3px 3px 0 0; }
 .distbars .db.in i { background: var(--blue); }
 .distbars .db span { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+
+/* ---------- درس ۱۲: نسل‌ها و دودمان ---------- */
+.genbars { display: flex; align-items: flex-end; gap: 4px; height: 170px; margin: .8rem 0; direction: ltr; overflow-x: auto; }
+.genbars .gb { flex: 1 0 28px; max-width: 52px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.genbars .stack { width: 100%; flex: 1; display: flex; flex-direction: column-reverse; justify-content: flex-start; }
+.genbars .stack i { display: block; width: 100%; }
+.genbars .stack i:last-child { border-radius: 3px 3px 0 0; }
+.genbars .gb span { font-size: .72rem; color: var(--muted); margin-top: 2px; }
+.extchart .l-two { fill: none; stroke: var(--red); stroke-width: 2.5; }
+.extchart .l-one { fill: none; stroke: var(--blue); stroke-width: 2.5; }
