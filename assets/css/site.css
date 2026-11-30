@@ -444,3 +444,6 @@ table.vmat tr.foot th { color: var(--blue); }
 .tk.hot { box-shadow: 0 0 0 2px #ffe9a8; }
 .termbox { border-inline-start: 3px solid #e9b84a; }
 .termbox ul { margin: .3rem 0 0; padding-inline-start: 1.2rem; }
+td[data-id] { cursor: pointer; }
+td.src { box-shadow: inset 0 0 0 2px var(--blue); background: var(--blue-bg) !important; }
+.tracebox { border-inline-start: 3px solid #e9b84a; min-height: 2.4em; }

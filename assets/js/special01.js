@@ -98,26 +98,75 @@
   /* =========================================================
      ۱-الف. از شمردن نوزادها تا احتمال (شبیه‌سازی)
      ========================================================= */
+  /* ---------- ردیابی: هر خانه‌ی حساب‌شده نشان می‌دهد از کدام خانه‌ها آمده ---------- */
+  function traceCells(root, box) {
+    var all = root.querySelectorAll("[data-id]"), map = {};
+    all.forEach(function (e) { map[e.getAttribute("data-id")] = e; });
+    function clear() { root.querySelectorAll(".src, .hot").forEach(function (x) { x.classList.remove("src", "hot"); }); }
+    function show(e) {
+      clear(); e.classList.add("hot");
+      (e.getAttribute("data-from") || "").split(",").forEach(function (id) { if (map[id]) map[id].classList.add("src"); });
+      box.innerHTML = e.getAttribute("data-f") || "این عدد ورودی است (از اسلایدر یا جدول عمر)؛ از چیزی حساب نشده.";
+    }
+    all.forEach(function (e) { e.addEventListener("mouseenter", function () { show(e); }); e.addEventListener("click", function () { show(e); }); });
+    box.innerHTML = "موس را روی هر خانه‌ی جدول ببر (در گوشی: لمس کن). خانه زرد می‌شود و خانه‌هایی که از آن‌ها حساب شده با قاب آبی نشان داده می‌شوند.";
+  }
+  function cell(id, txt, from, f, cls) { return '<td data-id="' + id + '"' + (from ? ' data-from="' + from + '"' : "") + (f ? ' data-f="' + f.replace(/"/g, "&quot;") + '"' : "") + (cls ? ' class="' + cls + '"' : "") + ">" + txt + "</td>"; }
+
+  /* =========================================================
+     ۱-الف. از شمردن نوزادها تا احتمال (شبیه‌سازی)
+     ========================================================= */
   W.sim = function (b) {
-    var n = 20, lives = [];
+    var n = 20, lives = [], NB = 10000;
+    var sl = survSliders();
+    var lt = h("div", { class: "tbl" }), ltBox = h("div", { class: "w-out tracebox" });
     var nr = btnRow([4, 20, 100, 1000, 10000].map(function (x) { return fa(x) + " نوزاد"; }), function (k) { n = [4, 20, 100, 1000, 10000][k]; roll(); });
     var again = h("button", { class: "btn ghost small", type: "button", text: "دوباره، با نوزادهای تازه", onclick: function () { roll(); } });
-    var tb = h("div", { class: "tbl" }), out = h("div", { class: "w-out" });
-    b.appendChild(h("p", { class: "w-hint", text: "هر نوزاد را با قانون جدول عمر جمعیت نمونه زنده نگه می‌داریم تا بمیرد و طول عمرش را می‌نویسیم. بعد می‌شماریم." }));
-    b.appendChild(nr); b.appendChild(h("div", { class: "w-btns" }, [again])); b.appendChild(tb); b.appendChild(out);
+    var tb = h("div", { class: "tbl" }), tbBox = h("div", { class: "w-out tracebox" }), out = h("div", { class: "w-out" });
+    b.appendChild(h("h4", { text: "الف) احتمال از جدول عمر: ۱۰٬۰۰۰ نوزاد را دنبال کن" }));
+    b.appendChild(sl); b.appendChild(lt); b.appendChild(ltBox);
+    b.appendChild(h("h4", { text: "ب) شبیه‌سازی: چند نوزاد واقعاً به دنیا بیاور و بشمار" }));
+    b.appendChild(nr); b.appendChild(h("div", { class: "w-btns" }, [again])); b.appendChild(tb); b.appendChild(tbBox); b.appendChild(out);
     function one() { for (var k = 0; k < 4; k++) if (Math.random() > S[k]) return k + 1; return 5; }
     function roll() { lives = []; for (var i = 0; i < n; i++) lives.push(one()); upd(); }
+    function lifeTable() {
+      var reach = NB, rows = "", P = [];
+      for (var k = 0; k < 5; k++) {
+        var s = k < 4 ? S[k] : 0, q = 1 - s, die = reach * q, p = die / NB, nxt = reach - die;
+        var fS = k < 4 ? "" : "در گروه آخر کسی به گروه بعد نمی‌رود، پس بقا ۰ است.";
+        var fR = k === 0 ? "شروع: ۱۰٬۰۰۰ نوزاد به دنیا می‌آیند." : "رسیدن به " + AGES[k] + " = رسیده‌های گروه قبل − مرده‌های گروه قبل = " + fa(Math.round(reach + P[k - 1].die)) + " − " + fa(Math.round(P[k - 1].die)) + " = " + fa(Math.round(reach));
+        rows += "<tr><td>" + fa(k + 1) + "</td><td>" + AGES[k] + "</td>" +
+          cell("s" + k, fa(s, 2), "", fS, "c-blue") +
+          cell("q" + k, fa(q, 2), "s" + k, "مرگ در این گروه = ۱ − بقا = ۱ − " + fa(s, 2) + " = " + fa(q, 2)) +
+          cell("r" + k, fa(Math.round(reach)), k ? "r" + (k - 1) + ",d" + (k - 1) : "", fR) +
+          cell("d" + k, fa(Math.round(die)), "r" + k + ",q" + k, "می‌میرند = رسیده‌ها × مرگ = " + fa(Math.round(reach)) + " × " + fa(q, 2) + " = " + fa(Math.round(die))) +
+          cell("p" + k, fa(p, 4), "d" + k, "احتمال = می‌میرند ÷ ۱۰٬۰۰۰ = " + fa(Math.round(die)) + " ÷ ۱۰٬۰۰۰ = " + fa(p, 4), "c-green") + "</tr>";
+        P.push({ die: die, p: p }); reach = nxt;
+      }
+      lt.innerHTML = "<table><thead><tr><th>k</th><th>گروه سنی</th><th>بقا (به گروه بعد)</th><th>مرگ در این گروه</th><th>چند نفر می‌رسند</th><th>چند نفر می‌میرند</th><th>احتمال P(T = k)</th></tr></thead><tbody>" + rows +
+        "<tr><td></td><td><b>جمع</b></td><td></td><td></td><td></td>" + cell("dsum", fa(NB), "d0,d1,d2,d3,d4", "جمع مرده‌ها = همه‌ی ۱۰٬۰۰۰ نوزاد؛ هر نوزاد بالاخره در یکی از گروه‌ها می‌میرد.") + cell("psum", fa(1), "p0,p1,p2,p3,p4", "جمع احتمال‌ها = ۱") + "</tr></tbody></table>";
+      traceCells(lt, ltBox);
+      return P.map(function (x) { return x.p; });
+    }
     function upd() {
+      var P = lifeTable();
       nr.pick([4, 20, 100, 1000, 10000].indexOf(n));
       var cnt = [0, 0, 0, 0, 0]; lives.forEach(function (x) { cnt[x - 1]++; });
-      var P = dist(), m = KC.sum(lives) / n, Vo = 0; lives.forEach(function (x) { Vo += (x - m) * (x - m); }); Vo /= n;
-      var mp = 0, Vp = 0; P.forEach(function (r, k) { mp += (k + 1) * r.p; }); P.forEach(function (r, k) { Vp += (k + 1 - mp) * (k + 1 - mp) * r.p; });
-      tb.innerHTML = "<table><thead><tr><th>k (طول عمر)</th><th>چند نوزاد</th><th>سهم شمرده‌شده = تعداد ÷ " + fa(n) + "</th><th>احتمال از جدول عمر</th></tr></thead><tbody>" +
-        cnt.map(function (c, k) { return "<tr><td>" + fa(k + 1) + "</td><td>" + fa(c) + "</td><td>" + span("c-blue", fa(c / n, 4)) + "</td><td>" + span("c-green", fa(P[k].p, 4)) + "</td></tr>"; }).join("") +
-        "<tr><td><b>واریانس</b></td><td></td><td>" + span("c-blue", fa(Vo, 3)) + " (با شمردن، بخش ۱)</td><td>" + span("c-red", fa(Vp, 3)) + " (با احتمال)</td></tr></tbody></table>";
+      var m = KC.sum(lives) / n, Vo = 0; lives.forEach(function (x) { Vo += (x - m) * (x - m); }); Vo /= n;
+      var mp = 0, Vp = 0; P.forEach(function (p, k) { mp += (k + 1) * p; }); P.forEach(function (p, k) { Vp += (k + 1 - mp) * (k + 1 - mp) * p; });
+      tb.innerHTML = "<table><thead><tr><th>k (طول عمر)</th><th>چند نوزاد</th><th>سهم شمرده‌شده</th><th>احتمال از جدول عمر</th></tr></thead><tbody>" +
+        cnt.map(function (c, k) {
+          return "<tr><td>" + fa(k + 1) + "</td>" +
+            cell("c" + k, fa(c), "", "از " + fa(n) + " نوزاد شبیه‌سازی‌شده، " + fa(c) + " نفر در گروه " + AGES[k] + " مردند (شمرده شده، نه حساب).") +
+            cell("o" + k, fa(c / n, 4), "c" + k, "سهم شمرده‌شده = تعداد ÷ کل نوزادها = " + fa(c) + " ÷ " + fa(n) + " = " + fa(c / n, 4), "c-blue") +
+            cell("pp" + k, fa(P[k], 4), "", "از جدول الف (بالا)، ستون «احتمال»، سطر k = " + fa(k + 1) + ": " + fa(P[k], 4), "c-green") + "</tr>";
+        }).join("") +
+        "<tr><td><b>واریانس</b></td><td></td>" +
+        cell("vo", fa(Vo, 3), "c0,c1,c2,c3,c4", "واریانس با شمردن (بخش ۱): میانگین طول عمر شمرده‌شده = " + fa(m, 3) + "؛ هر طول عمر منهای آن، به توان ۲، جمع، تقسیم بر " + fa(n) + " = " + fa(Vo, 3), "c-blue") +
+        cell("vp", fa(Vp, 3), "pp0,pp1,pp2,pp3,pp4", "واریانس با احتمال: Σ (k − " + fa(mp, 3) + ")² × P(T = k) = " + fa(Vp, 3), "c-red") + "</tr></tbody></table>";
+      traceCells(tb, tbBox);
       out.innerHTML = "با " + fa(n) + " نوزاد، سهم شمرده‌شده‌ها " + (n <= 20 ? "هنوز با احتمال فاصله دارد و با هر بار تکرار عوض می‌شود." : "به احتمال نزدیک است.") +
-        " هرچه نوزاد بیشتر، سهم‌ها به احتمال‌ها و واریانس شمرده‌شده به " + fa(Vp, 3) + " نزدیک‌تر. پس احتمال یعنی «سهمی که اگر بی‌نهایت نوزاد داشتیم می‌شمردیم»." +
-        '<div class="w-hint">۱۰٬۰۰۰ را بزن و چند بار «دوباره» را بزن: ستون آبی تقریباً همان ستون سبز می‌ماند.</div>';
+        " هرچه نوزاد بیشتر، ستون آبی به ستون سبز نزدیک‌تر. پس احتمال یعنی «سهمی که اگر خیلی زیاد نوزاد داشتیم می‌شمردیم»؛ جدول الف همین را برای ۱۰٬۰۰۰ نوزاد بدون شانس حساب می‌کند.";
     }
     subs.push(roll); roll();
   };
