@@ -80,6 +80,63 @@
     upd();
   };
 
+
+  /* ---------- پیوند جمله‌ی فرمول با سطر/خانه‌ی جدول: با رفتن روی هر کدام، هر دو پررنگ می‌شوند ---------- */
+  function linkHover(root) {
+    function els(k) { return root.querySelectorAll(".tk-" + k + ', [data-k="' + k + '"]'); }
+    function on(k, v) { els(k).forEach(function (e) { e.classList.toggle("hot", v); }); }
+    root.querySelectorAll("[class*='tk-'], [data-k]").forEach(function (e) {
+      var k = e.getAttribute("data-k"); if (k === null) { var m = (e.getAttribute("class") || "").match(/tk-(\w+)/); if (!m) return; k = m[1]; }
+      e.addEventListener("mouseenter", function () { on(k, true); });
+      e.addEventListener("mouseleave", function () { on(k, false); });
+      e.addEventListener("click", function () { var hot = e.classList.contains("hot"); root.querySelectorAll(".hot").forEach(function (x) { x.classList.remove("hot"); }); if (!hot) on(k, true); });
+    });
+  }
+  function tk(k, tex) { return "\\htmlClass{tk tk-" + k + "}{" + tex + "}"; }
+
+  /* =========================================================
+     ۱-ب. احتمال به جای «تقسیم بر n»
+     ========================================================= */
+  W.wts = function (b) {
+    var mode = 0, X = [2, 4, 5, 5];
+    var mr = btnRow(["چند نوزاد (سهم)", "جدول عمر (احتمال)"], function (k) { mode = k; upd(); });
+    var ctr = h("div", { class: "w-btns lifes" }), sl = survSliders(), tb = h("div", { class: "tbl" }), line = h("div", { class: "eqline" }), out = h("div", { class: "w-out" });
+    b.appendChild(mr); b.appendChild(ctr); b.appendChild(sl); b.appendChild(tb); b.appendChild(line); b.appendChild(out);
+    function rowsFromX() {
+      var n = X.length, cnt = [0, 0, 0, 0, 0]; X.forEach(function (x) { cnt[x - 1]++; });
+      var R = []; cnt.forEach(function (c, k) { if (c) R.push({ t: k + 1, w: c / n, lab: fa(c) + " از " + fa(n) }); }); return R;
+    }
+    function rowsFromS() { return dist().map(function (r, k) { return { t: k + 1, w: r.p, lab: fa(r.l, 4) + " × " + fa(r.q, 2) }; }); }
+    function upd() {
+      mr.pick(mode);
+      ctr.style.display = mode ? "none" : ""; sl.style.display = mode ? "" : "none";
+      if (!mode) {
+        ctr.innerHTML = "";
+        X.forEach(function (x, i) {
+          ctr.appendChild(h("span", { class: "life" }, [
+            h("button", { class: "btn ghost small", type: "button", text: "−", onclick: function () { if (X[i] > 1) { X[i]--; upd(); } } }),
+            h("b", { text: "نوزاد " + fa(i + 1) + ": " + fa(x) }),
+            h("button", { class: "btn ghost small", type: "button", text: "+", onclick: function () { if (X[i] < 5) { X[i]++; upd(); } } })
+          ]));
+        });
+        ctr.appendChild(h("button", { class: "btn ghost small", type: "button", text: "+ نوزاد", onclick: function () { if (X.length < 8) { X.push(5); upd(); } } }));
+        ctr.appendChild(h("button", { class: "btn ghost small", type: "button", text: "− نوزاد", onclick: function () { if (X.length > 2) { X.pop(); upd(); } } }));
+      }
+      var R = mode ? rowsFromS() : rowsFromX(), m = 0; R.forEach(function (r) { m += r.t * r.w; });
+      var V = 0; R.forEach(function (r) { r.d = r.t - m; r.sq = r.d * r.d; r.c = r.sq * r.w; V += r.c; });
+      tb.innerHTML = "<table><thead><tr><th>طول عمر T</th><th>" + (mode ? "احتمال P(T) = رسیدن × مرگ" : "سهم از نوزادها") + "</th><th>T − میانگین</th><th>مربع</th><th>مربع × " + (mode ? "احتمال" : "سهم") + "</th></tr></thead><tbody>" +
+        R.map(function (r) { return '<tr data-k="' + r.t + '"><td>' + fa(r.t) + "</td><td>" + r.lab + " = " + span("c-green", fa(r.w, 4)) + "</td><td>" + fa(r.d, 3) + "</td><td>" + fa(r.sq, 3) + "</td><td>" + span("c-red", fa(r.c, 4)) + "</td></tr>"; }).join("") +
+        "<tr><td><b>جمع</b></td><td>" + fa(1) + "</td><td></td><td></td><td>" + span("c-red", "<b>V = " + fa(V, 4) + "</b>") + "</td></tr></tbody></table>";
+      line.innerHTML = KC.tex("\\bar T = " + R.map(function (r) { return tk(r.t, r.t + "(\\cl{" + fmt(r.w, 4) + "})"); }).join(" + ") + " = \\rw{" + fmt(m, 4) + "}", true) +
+        KC.tex("V = " + R.map(function (r) { return tk(r.t, "(" + r.t + " - \\rw{" + fmt(m, 3) + "})^2(\\cl{" + fmt(r.w, 4) + "})"); }).join(" + "), true) +
+        KC.tex("V = " + R.map(function (r) { return tk(r.t, fmt(r.c, 4)); }).join(" + ") + " = \\hl{" + fmt(V, 4) + "}", true);
+      out.innerHTML = (mode ? "سهم هر طول عمر حالا احتمال آن است: احتمال رسیدن به آن گروه × احتمال مرگ در آن گروه. بقا را با اسلایدر عوض کن." : "دو نوزاد با طول عمر یکسان در یک سطر جمع می‌شوند و سهمشان روی هم می‌رود. جواب همان «جمع مربع‌ها تقسیم بر n» است.") +
+        '<div class="w-hint">موس را روی هر جمله‌ی فرمول یا هر سطر جدول ببر (در گوشی: لمس کن) تا ببینی آن عدد از کدام سطر آمده.</div>';
+      linkHover(b);
+    }
+    subs.push(function () { if (mode) upd(); }); upd();
+  };
+
   /* =========================================================
      ۲. توزیع طول عمر و η₁، η₂
      ========================================================= */
@@ -126,7 +183,7 @@
   function matHTML(M, opt) {
     var s = '<table class="vmat"><thead><tr><th class="corner">' + (opt.corner || "") + "</th>" + AGES.map(function (a, j) { return "<th" + (j === opt.col ? ' class="selc"' : "") + ">" + a + "</th>"; }).join("") + "</tr></thead><tbody>";
     M.forEach(function (r, i) {
-      s += "<tr><th>" + AGES[i] + "</th>" + r.map(function (x, j) { var cls = j === opt.col ? (x ? "gc" : "gz") : (x ? "" : "z"); return '<td class="' + cls + '">' + fa(x, 4) + "</td>"; }).join("") + "</tr>";
+      s += "<tr><th>" + AGES[i] + "</th>" + r.map(function (x, j) { var cls = j === opt.col ? (x ? "gc" : "gz") : (x ? "" : "z"); return '<td class="' + cls + '"' + (opt.tag && j === opt.col ? ' data-k="' + opt.tag + i + '"' : '') + '>' + fa(x, 4) + "</td>"; }).join("") + "</tr>";
     });
     if (opt.foot) s += '<tr class="foot"><th>' + opt.foot[0] + "</th>" + opt.foot[1].map(function (x, j) { return '<td class="' + (j === opt.col ? "rc" : "bc") + '">' + fa(x, 4) + "</td>"; }).join("") + "</tr>";
     return s + "</tbody></table>";
@@ -144,10 +201,10 @@
       cr.pick(col);
       var R = calcN();
       nBox.innerHTML = matHTML(R.N, { col: col, corner: "N", foot: ["η₁ = جمع ستون", R.e1] });
-      mBox.innerHTML = '<table class="vmat"><thead><tr><th class="corner">η₁ᵀ</th>' + AGES.map(function (a) { return "<th>" + a + "</th>"; }).join("") + "</tr></thead><tbody><tr><th></th>" + R.e1.map(function (x) { return '<td class="bc">' + fa(x, 4) + "</td>"; }).join("") + "</tr></tbody></table>" +
-        matHTML(R.M, { col: col, corner: "2N − I" });
+      mBox.innerHTML = '<table class="vmat"><thead><tr><th class="corner">η₁ᵀ</th>' + AGES.map(function (a) { return "<th>" + a + "</th>"; }).join("") + "</tr></thead><tbody><tr><th></th>" + R.e1.map(function (x, i) { return '<td class="bc" data-k="m' + i + '">' + fa(x, 4) + "</td>"; }).join("") + "</tr></tbody></table>" +
+        matHTML(R.M, { col: col, corner: "2N − I", tag: "m" });
       var terms = [], i;
-      for (i = 0; i < 5; i++) if (R.M[i][col]) terms.push("\\rw{" + fmt(R.e1[i], 4) + "}(\\cl{" + fmt(R.M[i][col], 4) + "})");
+      for (i = 0; i < 5; i++) if (R.M[i][col]) terms.push(tk("m" + i, "\\rw{" + fmt(R.e1[i], 4) + "}(\\cl{" + fmt(R.M[i][col], 4) + "})"));
       line.innerHTML = KC.tex("\\htmlClass{c-orange}{\\eta_{2}}\\ (" + LAT[col] + ") = " + terms.join(" + ") + " = \\htmlClass{c-orange}{" + fmt(R.e2[col], 4) + "}", true) +
         KC.tex("V = \\htmlClass{c-orange}{" + fmt(R.e2[col], 4) + "} - \\rw{" + fmt(R.e1[col], 4) + "}^2 = \\hl{" + fmt(R.V[col], 4) + "}", true);
       tb.innerHTML = "<table><thead><tr><th>سن شروع</th>" + AGES.map(function (a, j) { return "<th" + (j === col ? ' class="selc"' : "") + ">" + a + "</th>"; }).join("") + "</tr></thead><tbody>" +
@@ -157,9 +214,10 @@
         "<tr><td>انحراف معیار (سال)</td>" + R.V.map(function (x) { return "<td>" + fa(15 * Math.sqrt(x), 1) + "</td>"; }).join("") + "</tr></tbody></table>";
       var P = dist(), e2t = 0; P.forEach(function (r, k) { e2t += (k + 1) * (k + 1) * r.p; });
       out.innerHTML = "ستون سبز در N می‌گوید کسی که از «" + AGES[col] + "» شروع می‌کند، چند دوره در هر گروه می‌ماند؛ جمعش η₁ است. برای η₂ سطر آبی (η₁) خانه‌به‌خانه در ستون سبز 2N − I ضرب و جمع می‌شود." +
+        '<div class="w-hint">موس را روی هر جمله‌ی فرمول η₂ ببر (در گوشی: لمس کن) تا خانه‌ی η₁ و خانه‌ی ستون سبز آن پررنگ شوند.</div>' +
         '<div class="w-hint">کنترل: η₂ نوزاد از راه جدول آزمایشگاه قبل = ' + fa(e2t, 3) + "؛ از راه ماتریس = " + fa(R.e2[0], 3) + ". دو راه، یک جواب. صفرهای بالای قطر یعنی کسی به گروه جوان‌تر برنمی‌گردد.</div>";
     }
-    subs.push(upd); upd();
+    subs.push(function () { upd(); linkHover(b); }); upd(); linkHover(b);
   };
 
   /* =========================================================

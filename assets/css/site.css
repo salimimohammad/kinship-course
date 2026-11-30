@@ -439,3 +439,6 @@ table.vmat td.rc { background: var(--blue-bg); color: var(--blue); font-weight: 
 table.vmat tr.foot th { color: var(--blue); }
 .lifes { gap: .4rem; }
 .lifes .life { display: inline-flex; align-items: center; gap: .3rem; border: 1px solid var(--line); border-radius: 8px; padding: .15rem .35rem; }
+.tk { cursor: pointer; border-radius: 3px; transition: background .15s; }
+.tk.hot, tr.hot td, td.hot { background: #ffe9a8 !important; }
+.tk.hot { box-shadow: 0 0 0 2px #ffe9a8; }
