@@ -102,7 +102,7 @@
   function traceCells(root, box) {
     var all = root.querySelectorAll("[data-id]"), map = {};
     all.forEach(function (e) { map[e.getAttribute("data-id")] = e; });
-    function clear() { root.querySelectorAll(".src, .hot").forEach(function (x) { x.classList.remove("src", "hot"); }); }
+    function clear() { (root.closest(".wb") || root).querySelectorAll(".src, .hot").forEach(function (x) { x.classList.remove("src", "hot"); }); }
     function show(e) {
       clear(); e.classList.add("hot");
       (e.getAttribute("data-from") || "").split(",").forEach(function (id) { if (map[id]) map[id].classList.add("src"); });
@@ -126,7 +126,11 @@
     b.appendChild(h("h4", { text: "الف) احتمال از جدول عمر: ۱۰٬۰۰۰ نوزاد را دنبال کن" }));
     b.appendChild(sl); b.appendChild(lt); b.appendChild(ltBox);
     b.appendChild(h("h4", { text: "ب) شبیه‌سازی: چند نوزاد واقعاً به دنیا بیاور و بشمار" }));
-    b.appendChild(nr); b.appendChild(h("div", { class: "w-btns" }, [again])); b.appendChild(tb); b.appendChild(tbBox); b.appendChild(out);
+    var vc = h("div", { class: "tbl" }), vcBox = h("div", { class: "w-out tracebox" }), vpT = h("div", { class: "tbl" }), vpBox = h("div", { class: "w-out tracebox" });
+    b.appendChild(nr); b.appendChild(h("div", { class: "w-btns" }, [again])); b.appendChild(tb); b.appendChild(tbBox);
+    b.appendChild(h("h4", { text: "ج) واریانس با شمردن (همان فرمول بخش ۱): همه‌ی محاسبه‌ها" })); b.appendChild(vc); b.appendChild(vcBox);
+    b.appendChild(h("h4", { text: "د) واریانس با احتمال (فرمول بخش ۳): همه‌ی محاسبه‌ها" })); b.appendChild(vpT); b.appendChild(vpBox);
+    b.appendChild(out);
     function one() { for (var k = 0; k < 4; k++) if (Math.random() > S[k]) return k + 1; return 5; }
     function roll() { lives = []; for (var i = 0; i < n; i++) lives.push(one()); upd(); }
     function lifeTable() {
@@ -162,9 +166,45 @@
             cell("pp" + k, fa(P[k], 4), "", "از جدول الف (بالا)، ستون «احتمال»، سطر k = " + fa(k + 1) + ": " + fa(P[k], 4), "c-green") + "</tr>";
         }).join("") +
         "<tr><td><b>واریانس</b></td><td></td>" +
-        cell("vo", fa(Vo, 3), "c0,c1,c2,c3,c4", "واریانس با شمردن (بخش ۱): میانگین طول عمر شمرده‌شده = " + fa(m, 3) + "؛ هر طول عمر منهای آن، به توان ۲، جمع، تقسیم بر " + fa(n) + " = " + fa(Vo, 3), "c-blue") +
-        cell("vp", fa(Vp, 3), "pp0,pp1,pp2,pp3,pp4", "واریانس با احتمال: Σ (k − " + fa(mp, 3) + ")² × P(T = k) = " + fa(Vp, 3), "c-red") + "</tr></tbody></table>";
+        cell("vo", fa(Vo, 4), "c0,c1,c2,c3,c4", "واریانس با شمردن = " + fa(Vo, 4) + ". همه‌ی محاسبه‌اش در جدول ج (پایین‌تر) آمده؛ از ستون «چند نوزاد» شروع می‌شود.", "c-blue") +
+        cell("vp", fa(Vp, 4), "pp0,pp1,pp2,pp3,pp4", "واریانس با احتمال = " + fa(Vp, 4) + ". همه‌ی محاسبه‌اش در جدول د (پایین‌تر) آمده؛ از ستون «احتمال» شروع می‌شود.", "c-red") + "</tr></tbody></table>";
       traceCells(tb, tbBox);
+      /* جدول ج: واریانس با شمردن */
+      var sk = 0, rowsC = "", sq = 0;
+      cnt.forEach(function (c, k) { sk += (k + 1) * c; });
+      var mC = sk / n;
+      cnt.forEach(function (c, k) {
+        var t = k + 1, d = t - mC, d2 = d * d, w = d2 * c; sq += w;
+        rowsC += "<tr><td>" + fa(t) + "</td>" +
+          cell("C" + k, fa(c), "", "از جدول ب: " + fa(c) + " نوزاد " + fa(t) + " دوره عمر کردند (شمرده شده).") +
+          cell("KC" + k, fa(t * c), "C" + k, "k × تعداد = " + fa(t) + " × " + fa(c) + " = " + fa(t * c)) +
+          cell("DC" + k, fa(d, 4), "Cm", "k − میانگین = " + fa(t) + " − " + fa(mC, 4) + " = " + fa(d, 4)) +
+          cell("D2C" + k, fa(d2, 4), "DC" + k, "مربع = (" + fa(d, 4) + ")² = " + fa(d2, 4)) +
+          cell("WC" + k, fa(w, 4), "D2C" + k + ",C" + k, "مربع × تعداد = " + fa(d2, 4) + " × " + fa(c) + " = " + fa(w, 4) + " (این طول عمر " + fa(c) + " بار تکرار شده)") + "</tr>";
+      });
+      vc.innerHTML = "<table><thead><tr><th>k</th><th>چند نوزاد</th><th>k × تعداد</th><th>k − میانگین</th><th>مربع</th><th>مربع × تعداد</th></tr></thead><tbody>" + rowsC +
+        "<tr><td><b>جمع</b></td>" + cell("Cn", fa(n), "C0,C1,C2,C3,C4", "جمع نوزادها = " + fa(n)) +
+        cell("Cs", fa(sk), "KC0,KC1,KC2,KC3,KC4", "جمع طول عمرها = " + cnt.map(function (c, k) { return fa((k + 1) * c); }).join(" + ") + " = " + fa(sk)) + "<td></td><td></td>" +
+        cell("Cq", fa(sq, 4), "WC0,WC1,WC2,WC3,WC4", "جمع مربع‌ها = " + fa(sq, 4)) + "</tr>" +
+        "<tr><td><b>میانگین</b></td><td></td>" + cell("Cm", fa(mC, 4), "Cs,Cn", "میانگین طول عمر = جمع طول عمرها ÷ تعداد نوزادها = " + fa(sk) + " ÷ " + fa(n) + " = " + fa(mC, 4), "c-blue") + "<td></td><td></td><td></td></tr>" +
+        "<tr><td><b>واریانس</b></td><td></td><td></td><td></td><td></td>" + cell("Cv", fa(sq / n, 4), "Cq,Cn", "واریانس = جمع مربع‌ها ÷ تعداد نوزادها = " + fa(sq, 4) + " ÷ " + fa(n) + " = " + fa(sq / n, 4), "c-blue") + "</tr></tbody></table>";
+      traceCells(vc, vcBox);
+      /* جدول د: واریانس با احتمال */
+      var rowsP = "", sP = 0;
+      P.forEach(function (p, k) {
+        var t = k + 1, d = t - mp, d2 = d * d, w = d2 * p; sP += w;
+        rowsP += "<tr><td>" + fa(t) + "</td>" +
+          cell("P" + k, fa(p, 4), "", "از جدول الف، ستون «احتمال»، سطر k = " + fa(t) + ": " + fa(p, 4)) +
+          cell("KP" + k, fa(t * p, 4), "P" + k, "k × احتمال = " + fa(t) + " × " + fa(p, 4) + " = " + fa(t * p, 4)) +
+          cell("DP" + k, fa(d, 4), "Pm", "k − میانگین = " + fa(t) + " − " + fa(mp, 4) + " = " + fa(d, 4)) +
+          cell("D2P" + k, fa(d2, 4), "DP" + k, "مربع = (" + fa(d, 4) + ")² = " + fa(d2, 4)) +
+          cell("WP" + k, fa(w, 4), "D2P" + k + ",P" + k, "مربع × احتمال = " + fa(d2, 4) + " × " + fa(p, 4) + " = " + fa(w, 4)) + "</tr>";
+      });
+      vpT.innerHTML = "<table><thead><tr><th>k</th><th>احتمال P(T = k)</th><th>k × احتمال</th><th>k − میانگین</th><th>مربع</th><th>مربع × احتمال</th></tr></thead><tbody>" + rowsP +
+        "<tr><td><b>جمع</b></td>" + cell("Ps", fa(1), "P0,P1,P2,P3,P4", "جمع احتمال‌ها = ۱؛ جای «تعداد نوزادها» را گرفته، پس تقسیم لازم نیست") +
+        cell("Pm", fa(mp, 4), "KP0,KP1,KP2,KP3,KP4", "میانگین طول عمر = جمع k × احتمال = " + P.map(function (p, k) { return fa((k + 1) * p, 4); }).join(" + ") + " = " + fa(mp, 4), "c-blue") + "<td></td><td></td>" +
+        cell("Pv", fa(sP, 4), "WP0,WP1,WP2,WP3,WP4", "واریانس = جمع (مربع × احتمال) = " + P.map(function (p, k) { var d = k + 1 - mp; return fa(d * d * p, 4); }).join(" + ") + " = " + fa(sP, 4), "c-red") + "</tr></tbody></table>";
+      traceCells(vpT, vpBox);
       out.innerHTML = "با " + fa(n) + " نوزاد، سهم شمرده‌شده‌ها " + (n <= 20 ? "هنوز با احتمال فاصله دارد و با هر بار تکرار عوض می‌شود." : "به احتمال نزدیک است.") +
         " هرچه نوزاد بیشتر، ستون آبی به ستون سبز نزدیک‌تر. پس احتمال یعنی «سهمی که اگر خیلی زیاد نوزاد داشتیم می‌شمردیم»؛ جدول الف همین را برای ۱۰٬۰۰۰ نوزاد بدون شانس حساب می‌کند.";
     }
