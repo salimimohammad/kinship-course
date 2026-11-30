@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>درس ویژه‌ی ۱: واریانس طول عمر — درس‌نامه‌ی ماتریس کسول</title>
+<meta name="description" content="درس ویژه‌ی ۱ دوره‌ی جمعیت‌شناسی خویشاوندی کسول: واریانس طول عمر از فرمول جبری تا η₁، η₂ و ماتریس بنیادی N، به صورت تعاملی.">
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script defer src="../../assets/katex/katex.min.js"></script>
+<script defer src="../../assets/katex/auto-render.min.js"></script>
+<script defer src="../../assets/js/kc.js"></script>
+<script defer src="../../assets/js/quiz.js"></script>
+<script defer src="../../assets/js/special01.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="in">
+    <a class="brand" href="../../">درس‌نامه‌ی <span>ماتریس کسول</span></a>
+    <nav><a href="../../">همه‌ی درس‌ها</a><a href="../02/">درس ۲</a><a href="#quiz-sec">آزمون</a></nav>
+  </div>
+  <div class="progressbar" aria-hidden="true"><i></i></div>
+</header>
+
+<div class="wrap lesson-layout">
+<aside class="toc" aria-label="فهرست درس">
+  <div class="t">درس ویژه‌ی ۱</div>
+  <ol></ol>
+</aside>
+
+<main class="lesson">
+
+
+
+
+
+<section class="sec" id="goal">
+<h1 data-short="هدف درس">درس ویژه‌ی ۱: واریانس طول عمر</h1>
+<p class="lead">در درس ۲ دیدیم نوزاد جمعیت نمونه به طور میانگین ۴٫۵ دوره‌ی ۱۵ ساله (حدود ۶۸ سال) عمر می‌کند. اما همه این‌قدر عمر نمی‌کنند: بعضی زود می‌میرند و بعضی دیر. این درس می‌پرسد: <strong>طول عمر افراد چقدر با هم فرق دارد؟</strong> جواب یک عدد است به اسم <strong>واریانس</strong>. اول واریانس را با فرمول جبری معمولی می‌سازیم، بعد اندیس‌های \(\eta_1\) و \(\eta_2\) را می‌فهمیم، و در آخر همان کار را روی ماتریس انجام می‌دهیم.</p>
+<p><strong>پیش‌نیاز:</strong> <a href="../02/">درس ۲</a> تا بخش ۶ (ماتریس بنیادی \(N\) و امید زندگی).</p>
+<div class="note"><div class="legend">
+  <span><i class="sw b"></i> آبی: \(\eta_1\) (میانگین)</span>
+  <span><i class="sw g"></i> سبز: ستونی از ماتریس که داریم حساب می‌کنیم</span>
+  <span><i class="sw r"></i> قرمز: نتیجه</span>
+</div><p style="margin:.4rem 0 0"><span class="c-orange">نارنجی</span>: \(\eta_2\) (میانگین مربع‌ها).</p></div>
+<p><strong>بعد از این درس می‌توانی:</strong></p>
+<ul>
+<li>واریانس چند عدد را با دست حساب کنی، با هر دو شکل فرمول.</li>
+<li>بدانی \(\eta_1\) و \(\eta_2\) چیستند و چرا \(\eta_2\) با \(\eta_1^2\) فرق دارد.</li>
+<li>واریانس طول عمر را هم با جدول و هم با ماتریس \(N\) به دست بیاوری و ببینی یک جواب می‌دهند.</li>
+</ul>
+</section>
+
+<section class="sec" id="story">
+<h2 data-short="کجای داستان؟">این درس کجای داستان خویشاوندی است؟</h2>
+<div class="tbl"><table>
+<thead><tr><th>جا</th><th>واریانس چه می‌کند</th></tr></thead>
+<tbody>
+<tr><td><a href="../02/">درس ۲</a>، بخش ۸</td><td>واریانس طول عمر؛ برای فهمیدن اینکه مادر فرد کانونی کی می‌میرد</td></tr>
+<tr><td><a href="../11/">درس ۱۱</a></td><td>واریانس تعداد خویشاوندان؛ همان ایده با ماتریس‌های بزرگ‌تر</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="sec" id="s1">
+<h2 data-short="۱. واریانس چیست؟">۱. واریانس چیست؟</h2>
+<p><strong>چه می‌خواهیم:</strong> بدانیم عددها به طور میانگین چقدر از میانگینِ خودشان دورند.</p>
+<p><strong>فرمول:</strong> هر مشاهده منهای میانگین، به توان دو، همه با هم جمع، تقسیم بر تعداد مشاهده‌ها:</p>
+$$ V = \frac{1}{n}\sum_{i=1}^{n} (x_i - \bar{x})^2 $$
+<p><strong>مثال.</strong> چهار نوزاد در جمعیت نمونه این تعداد دوره عمر می‌کنند: ۲، ۴، ۵، ۵. میانگین = ۱۶ ÷ ۴ = ۴.</p>
+<div class="tbl"><table>
+<thead><tr><th>طول عمر x</th><th>انحراف x − ۴</th><th>مربع انحراف</th></tr></thead>
+<tbody>
+<tr><td>۲</td><td>−۲</td><td>۴</td></tr>
+<tr><td>۴</td><td>۰</td><td>۰</td></tr>
+<tr><td>۵</td><td>۱</td><td>۱</td></tr>
+<tr><td>۵</td><td>۱</td><td>۱</td></tr>
+<tr><td><strong>جمع</strong></td><td><strong>۰</strong></td><td><strong>۶</strong></td></tr>
+</tbody></table></div>
+$$ V = \frac{6}{4} = \hl{1.5} $$
+<p><strong>چرا به توان دو؟</strong> ستون دوم را ببین: جمع انحراف‌ها همیشه صفر است؛ مثبت‌ها و منفی‌ها همدیگر را خنثی می‌کنند. مربع کردن همه را مثبت می‌کند.</p>
+<p><strong>انحراف معیار</strong> ریشه‌ی واریانس است و هم‌واحد خود عددهاست: \(\sqrt{1.5} = 1.22\) دوره، یعنی حدود ۱۸ سال.</p>
+</section>
+
+<section class="sec" id="s2">
+<h2 data-short="۲. شکل کوتاه">۲. شکل کوتاه فرمول</h2>
+<p><strong>فرمول:</strong> واریانس = میانگین مربع‌ها منهای مربع میانگین.</p>
+$$ V = \frac{\sum x_i^2}{n} - \bar{x}^2 $$
+<p><strong>همان مثال:</strong></p>
+$$ \frac{\sum x_i^2}{n} = \frac{2^2 + 4^2 + 5^2 + 5^2}{4} = \frac{4 + 16 + 25 + 25}{4} = 17.5, \qquad \bar{x}^2 = 4^2 = 16 $$
+$$ V = 17.5 - 16 = \hl{1.5} $$
+<p>همان جواب بخش ۱. ترتیب مهم است: «میانگینِ مربع‌ها» (اول مربع، بعد میانگین = ۱۷٫۵) با «مربعِ میانگین» (اول میانگین، بعد مربع = ۱۶) فرق دارد. این دو فقط وقتی برابرند که همه‌ی عددها یکی باشند؛ یعنی واریانس صفر.</p>
+<div class="qc" data-answer="1" data-tol="0.01" data-show="میانگین ۴؛ (۹ + ۹ + ۲۵ + ۲۵) ÷ ۴ = ۱۷؛ ۱۷ − ۱۶ = ۱">چهار نوزاد ۳، ۳، ۵ و ۵ دوره عمر می‌کنند. واریانس با شکل کوتاه؟</div>
+<div class="widget" data-w="alg" data-title="آزمایشگاه: واریانس چند نوزاد"></div>
+</section>
+
+<section class="sec" id="s3">
+<h2 data-short="۳. احتمال به جای مشاهده">۳. وقتی به جای مشاهده احتمال داریم</h2>
+<p>در مدل، چهار نوزاد مشخص نداریم؛ جدول عمر داریم. \(T\) را طول عمر نوزاد بر حسب تعداد دوره‌ی ۱۵ ساله می‌گیریم: مرگ در ۰ تا ۱۴ یعنی \(T = 1\)، مرگ در ۶۰ تا ۷۴ یعنی \(T = 5\). احتمال هر \(T\) = احتمال رسیدن به آن گروه × احتمال مردن در آن گروه:</p>
+<div class="tbl"><table>
+<thead><tr><th>T</th><th>گروه مرگ</th><th>رسیدن</th><th>مرگ در آن گروه</th><th>P(T)</th></tr></thead>
+<tbody>
+<tr><td>۱</td><td>۰ تا ۱۴</td><td>۱</td><td>۰٫۰۳</td><td>۰٫۰۳۰۰</td></tr>
+<tr><td>۲</td><td>۱۵ تا ۲۹</td><td>۰٫۹۷</td><td>۰٫۰۴</td><td>۰٫۰۳۸۸</td></tr>
+<tr><td>۳</td><td>۳۰ تا ۴۴</td><td>۰٫۹۳۱۲</td><td>۰٫۰۷</td><td>۰٫۰۶۵۲</td></tr>
+<tr><td>۴</td><td>۴۵ تا ۵۹</td><td>۰٫۸۶۶۰</td><td>۰٫۱۵</td><td>۰٫۱۲۹۹</td></tr>
+<tr><td>۵</td><td>۶۰ تا ۷۴</td><td>۰٫۷۳۶۱</td><td>۱</td><td>۰٫۷۳۶۱</td></tr>
+</tbody></table></div>
+<p>احتمال جای «تقسیم بر \(n\)» را می‌گیرد. همان فرمول بخش ۱، این بار با وزن:</p>
+$$ V = \sum_{k=1}^{5} (k - \bar{T})^2 \, P(T = k) $$
+</section>
+
+<section class="sec" id="s4">
+<h2 data-short="۴. η₁ و η₂">۴. اندیس‌ها: \(\eta_1\) و \(\eta_2\)</h2>
+<p>کسول شکل کوتاه فرمول (بخش ۲) را به کار می‌برد و دو جزء آن را اسم می‌گذارد:</p>
+$$ V = \htmlClass{c-orange}{\eta_2} - \rw{\eta_1}^2 $$
+<div class="tbl"><table>
+<thead><tr><th>نماد</th><th>اسم</th><th>معنا</th><th>در بخش ۲</th></tr></thead>
+<tbody>
+<tr><td>\(\eta_1\)</td><td>گشتاور اول</td><td>میانگین \(T\) (امید زندگی)</td><td>\(\bar x\)</td></tr>
+<tr><td>\(\eta_2\)</td><td>گشتاور دوم</td><td>میانگین \(T^2\)</td><td>میانگین مربع‌ها</td></tr>
+</tbody></table></div>
+$$ \rw{\eta_1} = \sum_k k \, P(T = k), \qquad \htmlClass{c-orange}{\eta_2} = \sum_k k^2 \, P(T = k) $$
+<div class="note"><strong>اندیس با توان فرق دارد.</strong> عدد پایین (اندیس) فقط اسم است و می‌گوید داخل تعریف، \(T\) به چه توانی رسیده: \(\eta_2\) یعنی میانگین \(T^2\). عدد بالا توان است: \(\eta_1^2\) یعنی خود \(\eta_1\) به توان ۲. پس \(\eta_2\) «میانگینِ مربع‌ها» و \(\eta_1^2\) «مربعِ میانگین» است.</div>
+<p><strong>در جمعیت نمونه (نوزاد):</strong></p>
+<div class="tbl"><table>
+<thead><tr><th>T</th><th>P(T)</th><th>T × P</th><th>T² × P</th></tr></thead>
+<tbody>
+<tr><td>۱</td><td>۰٫۰۳۰۰</td><td>۰٫۰۳۰۰</td><td>۰٫۰۳۰</td></tr>
+<tr><td>۲</td><td>۰٫۰۳۸۸</td><td>۰٫۰۷۷۶</td><td>۰٫۱۵۵</td></tr>
+<tr><td>۳</td><td>۰٫۰۶۵۲</td><td>۰٫۱۹۵۶</td><td>۰٫۵۸۷</td></tr>
+<tr><td>۴</td><td>۰٫۱۲۹۹</td><td>۰٫۵۱۹۶</td><td>۲٫۰۷۸</td></tr>
+<tr><td>۵</td><td>۰٫۷۳۶۱</td><td>۳٫۶۸۰۶</td><td>۱۸٫۴۰۳</td></tr>
+<tr><td><strong>جمع</strong></td><td>۱</td><td class="c-blue">η₁ = ۴٫۵۰۳</td><td class="c-orange">η₂ = ۲۱٫۲۵۳</td></tr>
+</tbody></table></div>
+$$ V = \htmlClass{c-orange}{21.253} - \rw{4.503}^2 = 21.253 - 20.280 = \hl{0.973} $$
+<p>انحراف معیار \(\sqrt{0.973} = 0.99\) دوره، یعنی حدود ۱۵ سال.</p>
+<div class="widget" data-w="dist" data-title="آزمایشگاه: توزیع طول عمر، η₁ و η₂"></div>
+</section>
+
+<section class="sec" id="s5">
+<h2 data-short="۵. با ماتریس">۵. همان کار با ماتریس</h2>
+<p>جدول بخش ۴ فقط برای نوزاد بود. کسول می‌خواهد همین را برای <strong>همه‌ی سن‌های شروع با هم</strong> و بدون نوشتن جدول حساب کند. سه فرمول دارد؛ اول شکل نهایی، بعد اجزا:</p>
+$$ \hl{V} = \htmlClass{c-orange}{\eta_2} - \rw{\eta_1} \circ \rw{\eta_1}, \qquad \rw{\eta_1^{\mathsf T}} = \mathbf{1}^{\mathsf T} N, \qquad \htmlClass{c-orange}{\eta_2^{\mathsf T}} = \rw{\eta_1^{\mathsf T}}\,(2N - I) $$
+<p><strong>شکل نهایی</strong> (هر خانه یک سن شروع):</p>
+<div class="tbl"><table>
+<thead><tr><th>سن شروع</th><th>۰ تا ۱۴</th><th>۱۵ تا ۲۹</th><th>۳۰ تا ۴۴</th><th>۴۵ تا ۵۹</th><th>۶۰ تا ۷۴</th></tr></thead>
+<tbody>
+<tr><td>η₁</td><td class="c-blue">۴٫۵۰۳۳</td><td class="c-blue">۳٫۶۱۱۷</td><td class="c-blue">۲٫۷۲۰۵</td><td class="c-blue">۱٫۸۵</td><td class="c-blue">۱</td></tr>
+<tr><td>η₂</td><td class="c-orange">۲۱٫۲۵۳</td><td class="c-orange">۱۳٫۶۵۶</td><td class="c-orange">۷٫۷۴۲۵</td><td class="c-orange">۳٫۵۵</td><td class="c-orange">۱</td></tr>
+<tr><td>V</td><td class="c-red">۰٫۹۷۳</td><td class="c-red">۰٫۶۱۲</td><td class="c-red">۰٫۳۴۱</td><td class="c-red">۰٫۱۲۸</td><td class="c-red">۰</td></tr>
+</tbody></table></div>
+<p><strong>جزء ۱: ماتریس بنیادی \(N\).</strong> ستون \(j\) می‌گوید کسی که از گروه \(j\) شروع می‌کند، به طور میانگین چند دوره در هر گروه می‌ماند (درس ۲):</p>
+$$ N = (I - U)^{-1} = \begin{pmatrix} 1 & 0 & 0 & 0 & 0 \\ 0.97 & 1 & 0 & 0 & 0 \\ 0.9312 & 0.96 & 1 & 0 & 0 \\ 0.866 & 0.8928 & 0.93 & 1 & 0 \\ 0.7361 & 0.7589 & 0.7905 & 0.85 & 1 \end{pmatrix} $$
+<p><strong>جزء ۲: \(\eta_1\) = جمع هر ستون \(N\).</strong> مثلاً برای نوزاد: \(1 + 0.97 + 0.9312 + 0.866 + 0.7361 = 4.5033\).</p>
+<p><strong>جزء ۳: \(\eta_2 = \eta_1^{\mathsf T}(2N - I)\).</strong> ایده: \(T^2\) را می‌شود دوره به دوره جمع زد. در هر دوره‌ای که فرد زنده است، بنویس «۲ × دوره‌های باقی‌مانده از همین دوره − ۱». برای کسی که ۳ دوره عمر می‌کند:</p>
+$$ \underbrace{(2\times 3 - 1)}_{\text{period 1}} + \underbrace{(2\times 2 - 1)}_{\text{period 2}} + \underbrace{(2\times 1 - 1)}_{\text{period 3}} = 5 + 3 + 1 = 9 = 3^2 $$
+<div class="widget" data-w="odd" data-title="آزمایشگاه: T² دوره به دوره"></div>
+<p>برای میانگین: «چند بار در گروه \(j\) هستیم» = \(N_{j1}\) و «از گروه \(j\) چند دوره مانده» = \(\eta_{1,j}\). پس:</p>
+$$ \htmlClass{c-orange}{\eta_2} = \sum_j N_{j1}\,\big(2\rw{\eta_{1,j}} - 1\big) = 2\,\rw{\eta_1^{\mathsf T}} N - \underbrace{\mathbf{1}^{\mathsf T} N}_{= \eta_1^{\mathsf T}} = \rw{\eta_1^{\mathsf T}}\,(2N - I) $$
+<p><strong>با عدد.</strong> هر عدد \(\eta_2\) = سطر \(\eta_1\) ضربدر یک ستون \(2N - I\):</p>
+$$ 2N - I = \begin{pmatrix} 1 & 0 & 0 & 0 & 0 \\ 1.94 & 1 & 0 & 0 & 0 \\ 1.8624 & 1.92 & 1 & 0 & 0 \\ 1.732 & 1.7856 & 1.86 & 1 & 0 \\ 1.4722 & 1.5178 & 1.581 & 1.7 & 1 \end{pmatrix} $$
+$$ \begin{aligned} 0\text{–}14: &\ 4.5033(1) + 3.6117(1.94) + 2.7205(1.8624) + 1.85(1.732) + 1(1.4722) = 21.253 \\ 15\text{–}29: &\ 3.6117(1) + 2.7205(1.92) + 1.85(1.7856) + 1(1.5178) = 13.656 \\ 30\text{–}44: &\ 2.7205(1) + 1.85(1.86) + 1(1.581) = 7.7425 \\ 45\text{–}59: &\ 1.85(1) + 1(1.7) = 3.55 \\ 60\text{–}74: &\ 1(1) = 1 \end{aligned} $$
+<p>عدد اول (۲۱٫۲۵۳) همان \(\eta_2\) جدول بخش ۴ است: دو راه، یک جواب. در آزمایشگاه زیر بقا را تغییر بده و سن شروع را انتخاب کن تا ببینی کدام ستون و کدام خانه‌ها در حساب می‌آیند:</p>
+<div class="widget" data-w="mat" data-title="آزمایشگاه: واریانس روی ماتریس"></div>
+<p class="note"><strong>پیوند با خویشاوندی:</strong> هرچه سن شروع بالاتر، واریانس کمتر. مادر فرد کانونی هنگام تولد او ۱۵ تا ۴۴ ساله است؛ پس باقی‌مانده‌ی عمر او واریانس ۰٫۶۱۲ یا ۰٫۳۴۱ دارد. همین ایده‌ی «میانگین کافی نیست» در <a href="../11/">درس ۱۱</a> برای تعداد خویشاوندان برمی‌گردد.</p>
+</section>
+
+<section class="sec" id="quiz-sec" data-nodone>
+<h2 data-short="آزمون">آزمون</h2>
+<p>سؤال‌هایی که «سؤال دیگر» دارند، با عددهای تازه تکرار می‌شوند.</p>
+<div id="quiz"></div>
+</section>
+
+<section class="sec" id="mist">
+<h2 data-short="اشتباه‌های رایج">اشتباه‌های رایج</h2>
+<ol>
+<li><strong>واریانس = مشاهده منهای میانگین.</strong> این فقط انحراف است؛ باید به توان ۲ برسد و میانگین گرفته شود.</li>
+<li><strong>تقسیم بر ۲ به جای تقسیم بر \(n\).</strong></li>
+<li><strong>یکی گرفتن \(\eta_2\) و \(\eta_1^2\).</strong> اولی میانگینِ مربع‌ها، دومی مربعِ میانگین.</li>
+<li><strong>اندیس را توان خواندن.</strong> \(\eta_2\) یعنی «گشتاور دوم»، نه «\(\eta\) به توان ۲».</li>
+<li><strong>ضرب ماتریسی به جای خانه‌به‌خانه در \(\eta_1 \circ \eta_1\).</strong> هر خانه فقط در خودش ضرب می‌شود.</li>
+</ol>
+</section>
+
+<section class="sec" id="gloss" data-nodone>
+<h2 data-short="واژه‌نامه">واژه‌نامه</h2>
+<div class="tbl"><table>
+<thead><tr><th>فارسی</th><th>انگلیسی</th><th>معنی کوتاه</th></tr></thead>
+<tbody>
+<tr><td>انحراف</td><td>deviation</td><td>مشاهده منهای میانگین</td></tr>
+<tr><td>واریانس</td><td>variance</td><td>میانگین مربع انحراف‌ها</td></tr>
+<tr><td>انحراف معیار</td><td>standard deviation</td><td>ریشه‌ی واریانس</td></tr>
+<tr><td>گشتاور اول</td><td>first moment (\(\eta_1\))</td><td>میانگین \(T\)</td></tr>
+<tr><td>گشتاور دوم</td><td>second moment (\(\eta_2\))</td><td>میانگین \(T^2\)</td></tr>
+<tr><td>ضرب خانه‌به‌خانه</td><td>Hadamard product (\(\circ\))</td><td>هر خانه در خانه‌ی هم‌جایش</td></tr>
+</tbody></table></div>
+<div class="pager"><a href="../02/">→ درس ۲</a><a href="../../">همه‌ی درس‌ها ←</a></div>
+</section>
+
+</main>
+</div>
+
+<footer class="site">درس‌نامه‌ی ماتریس کسول و جمعیت‌شناسی خویشاوندی · بر پایه‌ی مقاله‌های هال کسول و دوره‌ی IDEM 128 مؤسسه‌ی ماکس پلانک<br>محمد سلیمی · <a href="mailto:salimi.mohammad@gmail.com" class="ltr">salimi.mohammad@gmail.com</a></footer>
+</body>
+</html>
