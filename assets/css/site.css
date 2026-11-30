@@ -447,3 +447,5 @@ table.vmat tr.foot th { color: var(--blue); }
 td[data-id] { cursor: pointer; }
 td.src { box-shadow: inset 0 0 0 2px var(--blue); background: var(--blue-bg) !important; }
 .tracebox { border-inline-start: 3px solid #e9b84a; min-height: 2.4em; }
+td.anc { box-shadow: inset 0 0 0 1px #9db8ef; background: #f0f5ff !important; }
+td.dep { box-shadow: inset 0 0 0 2px var(--green); }
