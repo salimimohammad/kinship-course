@@ -449,3 +449,5 @@ td.src { box-shadow: inset 0 0 0 2px var(--blue); background: var(--blue-bg) !im
 .tracebox { border-inline-start: 3px solid #e9b84a; min-height: 2.4em; }
 td.anc { box-shadow: inset 0 0 0 1px #9db8ef; background: #f0f5ff !important; }
 td.dep { box-shadow: inset 0 0 0 2px var(--green); }
+.fxline .fx { cursor: pointer; border-radius: 3px; }
+.fxline .fx.hot { background: #ffe9a8; box-shadow: 0 0 0 2px #ffe9a8; }

@@ -139,7 +139,40 @@
     var vc = h("div", { class: "tbl" }), vcBox = h("div", { class: "w-out tracebox" }), vpT = h("div", { class: "tbl" }), vpBox = h("div", { class: "w-out tracebox" });
     b.appendChild(nr); b.appendChild(h("div", { class: "w-btns" }, [again])); b.appendChild(tb); b.appendChild(tbBox);
     b.appendChild(h("h4", { text: "ج) واریانس با شمردن (همان فرمول بخش ۱): همه‌ی محاسبه‌ها" })); b.appendChild(h("p", { class: "w-hint", text: "k = طول عمر بر حسب دوره‌ی ۱۵ ساله. «k × تعداد» = کل دوره‌هایی که این نوزادها روی هم زندگی کرده‌اند (از جنس نفر-سال)؛ جمعش ÷ تعداد نوزادها = میانگین طول عمر (امید زندگی شمرده‌شده). بعد فاصله‌ی هر طول عمر از این میانگین، مربع، و میانگینِ مربع‌ها = واریانس." })); b.appendChild(vc); b.appendChild(vcBox);
-    b.appendChild(h("h4", { text: "د) واریانس با احتمال (فرمول بخش ۳): همه‌ی محاسبه‌ها" })); b.appendChild(vpT); b.appendChild(vpBox);
+    b.appendChild(h("h4", { text: "د) واریانس با احتمال (فرمول بخش ۳): همه‌ی محاسبه‌ها" }));
+    var fx = h("div", { class: "eqline fxline" });
+    fx.innerHTML = KC.tex("\\htmlClass{fx fx-Tb}{\\bar T} = \\htmlClass{fx fx-s1}{\\sum_{k=1}^{5}} \\htmlClass{fx fx-kP}{\\htmlClass{fx fx-k}{k} \\cdot \\htmlClass{fx fx-P}{P(T = k)}}", true) +
+      KC.tex("\\htmlClass{fx fx-V}{V} = \\htmlClass{fx fx-s2}{\\sum_{k=1}^{5}} \\htmlClass{fx fx-pr}{\\htmlClass{fx fx-sq}{\\big(\\htmlClass{fx fx-dv}{\\htmlClass{fx fx-k}{k} - \\htmlClass{fx fx-Tb}{\\bar T}}\\big)^2} \\cdot \\htmlClass{fx fx-P}{P(T = k)}}", true);
+    var fxHelp = h("div", { class: "w-out tracebox" });
+    b.appendChild(fx); b.appendChild(fxHelp); b.appendChild(vpT);
+    (function () {
+      var ids = function (pre) { return [0, 1, 2, 3, 4].map(function (k) { return pre + k; }); };
+      var PARTS = {
+        k: [ids("Kk"), "طول عمر ممکن، k (۱ تا ۵ دوره): ستون اول جدول."],
+        P: [ids("P"), "احتمال، P(T = k): سهم نوزادانی که k دوره عمر می‌کنند؛ ستون «احتمال»، از جدول الف."],
+        kP: [ids("KP"), "حاصل‌ضرب k در احتمال: ستون «k × احتمال»."],
+        s1: [ids("KP").concat(["Pm"]), "Σ اول: جمع ستون «k × احتمال» روی هر پنج سطر؛ نتیجه‌اش میانگین است."],
+        Tb: [["Pm"], "میانگین طول عمر، T̄: خانه‌ی جمع ستون «k × احتمال»."],
+        dv: [ids("DP"), "فاصله‌ی هر طول عمر از میانگین، k − T̄: ستون «k − میانگین»."],
+        sq: [ids("D2P"), "مربع فاصله، (k − T̄)²: ستون «مربع»."],
+        pr: [ids("WP"), "هر جمله‌ی واریانس، مربع فاصله × احتمال: ستون «مربع × احتمال»."],
+        s2: [ids("WP").concat(["Pv"]), "Σ دوم: جمع ستون «مربع × احتمال» روی هر پنج سطر؛ نتیجه‌اش واریانس است."],
+        V: [["Pv"], "واریانس، V: خانه‌ی جمع ستون «مربع × احتمال»."]
+      };
+      function off() { b.querySelectorAll(".fx.hot, td.hot, td.src").forEach(function (x) { x.classList.remove("hot", "src"); }); }
+      function on(name) {
+        off(); var pt = PARTS[name]; if (!pt) return;
+        fx.querySelectorAll(".fx-" + name).forEach(function (e) { e.classList.add("hot"); });
+        pt[0].forEach(function (id) { var c = b.querySelector('[data-id="' + id + '"]'); if (c) c.classList.add("hot"); });
+        fxHelp.innerHTML = pt[1];
+      }
+      fx.querySelectorAll(".fx").forEach(function (e) {
+        var m = (e.getAttribute("class") || "").match(/fx-(\w+)/); if (!m) return;
+        e.addEventListener("mouseenter", function (ev) { ev.stopPropagation(); on(m[1]); });
+        e.addEventListener("click", function (ev) { ev.stopPropagation(); on(m[1]); });
+      });
+      fxHelp.innerHTML = "موس را روی هر بخش فرمول ببر (در گوشی: لمس کن): همان بخش و ستون یا خانه‌ی مربوطش در جدول زیر زرد می‌شود.";
+    })(); b.appendChild(vpBox);
     b.appendChild(out);
     function one() { for (var k = 0; k < 4; k++) if (Math.random() > S[k]) return k + 1; return 5; }
     function roll() { lives = []; for (var i = 0; i < n; i++) lives.push(one()); upd(); }
@@ -210,7 +243,7 @@
       var rowsP = "", sP = 0;
       P.forEach(function (p, k) {
         var t = k + 1, d = t - mp, d2 = d * d, w = d2 * p; sP += w;
-        rowsP += "<tr><td>" + fa(t) + "</td>" +
+        rowsP += "<tr>" + cell("Kk" + k, fa(t), "", "طول عمر " + fa(t) + " دوره: نوزادی که در گروه " + AGES[k] + " می‌میرد، " + fa(t) + " دوره عمر کرده.") +
           cell("P" + k, fa(p, 4), "p" + k, "از جدول الف، ستون «احتمال»، سطر k = " + fa(t) + ": " + fa(p, 4)) +
           cell("KP" + k, fa(t * p, 4), "P" + k, "k × احتمال = " + fa(t) + " × " + fa(p, 4) + " = " + fa(t * p, 4)) +
           cell("DP" + k, fa(d, 4), "Pm", "k − میانگین = " + fa(t) + " − " + fa(mp, 4) + " = " + fa(d, 4)) +
