@@ -94,14 +94,42 @@
   }
   function tk(k, tex) { return "\\htmlClass{tk tk-" + k + "}{" + tex + "}"; }
 
+
+  /* =========================================================
+     ۱-الف. از شمردن نوزادها تا احتمال (شبیه‌سازی)
+     ========================================================= */
+  W.sim = function (b) {
+    var n = 20, lives = [];
+    var nr = btnRow([4, 20, 100, 1000, 10000].map(function (x) { return fa(x) + " نوزاد"; }), function (k) { n = [4, 20, 100, 1000, 10000][k]; roll(); });
+    var again = h("button", { class: "btn ghost small", type: "button", text: "دوباره، با نوزادهای تازه", onclick: function () { roll(); } });
+    var tb = h("div", { class: "tbl" }), out = h("div", { class: "w-out" });
+    b.appendChild(h("p", { class: "w-hint", text: "هر نوزاد را با قانون جدول عمر جمعیت نمونه زنده نگه می‌داریم تا بمیرد و طول عمرش را می‌نویسیم. بعد می‌شماریم." }));
+    b.appendChild(nr); b.appendChild(h("div", { class: "w-btns" }, [again])); b.appendChild(tb); b.appendChild(out);
+    function one() { for (var k = 0; k < 4; k++) if (Math.random() > S[k]) return k + 1; return 5; }
+    function roll() { lives = []; for (var i = 0; i < n; i++) lives.push(one()); upd(); }
+    function upd() {
+      nr.pick([4, 20, 100, 1000, 10000].indexOf(n));
+      var cnt = [0, 0, 0, 0, 0]; lives.forEach(function (x) { cnt[x - 1]++; });
+      var P = dist(), m = KC.sum(lives) / n, Vo = 0; lives.forEach(function (x) { Vo += (x - m) * (x - m); }); Vo /= n;
+      var mp = 0, Vp = 0; P.forEach(function (r, k) { mp += (k + 1) * r.p; }); P.forEach(function (r, k) { Vp += (k + 1 - mp) * (k + 1 - mp) * r.p; });
+      tb.innerHTML = "<table><thead><tr><th>k (طول عمر)</th><th>چند نوزاد</th><th>سهم شمرده‌شده = تعداد ÷ " + fa(n) + "</th><th>احتمال از جدول عمر</th></tr></thead><tbody>" +
+        cnt.map(function (c, k) { return "<tr><td>" + fa(k + 1) + "</td><td>" + fa(c) + "</td><td>" + span("c-blue", fa(c / n, 4)) + "</td><td>" + span("c-green", fa(P[k].p, 4)) + "</td></tr>"; }).join("") +
+        "<tr><td><b>واریانس</b></td><td></td><td>" + span("c-blue", fa(Vo, 3)) + " (با شمردن، بخش ۱)</td><td>" + span("c-red", fa(Vp, 3)) + " (با احتمال)</td></tr></tbody></table>";
+      out.innerHTML = "با " + fa(n) + " نوزاد، سهم شمرده‌شده‌ها " + (n <= 20 ? "هنوز با احتمال فاصله دارد و با هر بار تکرار عوض می‌شود." : "به احتمال نزدیک است.") +
+        " هرچه نوزاد بیشتر، سهم‌ها به احتمال‌ها و واریانس شمرده‌شده به " + fa(Vp, 3) + " نزدیک‌تر. پس احتمال یعنی «سهمی که اگر بی‌نهایت نوزاد داشتیم می‌شمردیم»." +
+        '<div class="w-hint">۱۰٬۰۰۰ را بزن و چند بار «دوباره» را بزن: ستون آبی تقریباً همان ستون سبز می‌ماند.</div>';
+    }
+    subs.push(roll); roll();
+  };
+
   /* =========================================================
      ۱-ب. احتمال به جای «تقسیم بر n»
      ========================================================= */
   W.wts = function (b) {
-    var mode = 0, X = [2, 4, 5, 5];
+    var mode = 1, X = [2, 4, 5, 5], sel = 3;
     var mr = btnRow(["چند نوزاد (سهم)", "جدول عمر (احتمال)"], function (k) { mode = k; upd(); });
-    var ctr = h("div", { class: "w-btns lifes" }), sl = survSliders(), tb = h("div", { class: "tbl" }), line = h("div", { class: "eqline" }), out = h("div", { class: "w-out" });
-    b.appendChild(mr); b.appendChild(ctr); b.appendChild(sl); b.appendChild(tb); b.appendChild(line); b.appendChild(out);
+    var ctr = h("div", { class: "w-btns lifes" }), sl = survSliders(), tb = h("div", { class: "tbl" }), line = h("div", { class: "eqline" }), det = h("div", { class: "w-out termbox" }), out = h("div", { class: "w-out" });
+    b.appendChild(mr); b.appendChild(ctr); b.appendChild(sl); b.appendChild(tb); b.appendChild(line); b.appendChild(det); b.appendChild(out);
     function rowsFromX() {
       var n = X.length, cnt = [0, 0, 0, 0, 0]; X.forEach(function (x) { cnt[x - 1]++; });
       var R = []; cnt.forEach(function (c, k) { if (c) R.push({ t: k + 1, w: c / n, lab: fa(c) + " از " + fa(n) }); }); return R;
@@ -128,11 +156,24 @@
         R.map(function (r) { return '<tr data-k="' + r.t + '"><td>' + fa(r.t) + "</td><td>" + r.lab + " = " + span("c-green", fa(r.w, 4)) + "</td><td>" + fa(r.d, 3) + "</td><td>" + fa(r.sq, 3) + "</td><td>" + span("c-red", fa(r.c, 4)) + "</td></tr>"; }).join("") +
         "<tr><td><b>جمع</b></td><td>" + fa(1) + "</td><td></td><td></td><td>" + span("c-red", "<b>V = " + fa(V, 4) + "</b>") + "</td></tr></tbody></table>";
       line.innerHTML = KC.tex("\\bar T = " + R.map(function (r) { return tk(r.t, r.t + "(\\cl{" + fmt(r.w, 4) + "})"); }).join(" + ") + " = \\rw{" + fmt(m, 4) + "}", true) +
-        KC.tex("V = " + R.map(function (r) { return tk(r.t, "(" + r.t + " - \\rw{" + fmt(m, 3) + "})^2(\\cl{" + fmt(r.w, 4) + "})"); }).join(" + "), true) +
+        KC.tex((function () { var ts = R.map(function (r) { return tk(r.t, "(" + r.t + " - \\rw{" + fmt(m, 3) + "})^2(\\cl{" + fmt(r.w, 4) + "})"); }); return ts.length > 3 ? "\\begin{aligned} V = {} & " + ts.slice(0, 3).join(" + ") + " \\\\ & + " + ts.slice(3).join(" + ") + "\\end{aligned}" : "V = " + ts.join(" + "); })(), true) +
         KC.tex("V = " + R.map(function (r) { return tk(r.t, fmt(r.c, 4)); }).join(" + ") + " = \\hl{" + fmt(V, 4) + "}", true);
       out.innerHTML = (mode ? "سهم هر طول عمر حالا احتمال آن است: احتمال رسیدن به آن گروه × احتمال مرگ در آن گروه. بقا را با اسلایدر عوض کن." : "دو نوزاد با طول عمر یکسان در یک سطر جمع می‌شوند و سهمشان روی هم می‌رود. جواب همان «جمع مربع‌ها تقسیم بر n» است.") +
         '<div class="w-hint">موس را روی هر جمله‌ی فرمول یا هر سطر جدول ببر (در گوشی: لمس کن) تا ببینی آن عدد از کدام سطر آمده.</div>';
       linkHover(b);
+      function show(k) {
+        var r = R.filter(function (x) { return x.t === k; })[0]; if (!r) r = R[R.length - 1]; sel = r.t;
+        var src = mode ? "رسیدن به گروه " + AGES[r.t - 1] + " × مرگ در همان گروه = " + r.lab + " = " + fa(r.w, 4) : "سهم نوزادهایی که " + fa(r.t) + " دوره عمر کرده‌اند = " + r.lab + " = " + fa(r.w, 4);
+        det.innerHTML = "<b>جمله‌ی k = " + fa(r.t) + "</b> (روی سطر یا جمله‌ی دیگری برو تا عوض شود)" +
+          KC.tex("\\underbrace{(" + r.t + "}_{k} - \\underbrace{\\rw{" + fmt(m, 3) + "}}_{\\bar T})^2 \\times \\underbrace{\\cl{" + fmt(r.w, 4) + "}}_{P(T=" + r.t + ")} = " + fmt(r.sq, 3) + " \\times " + fmt(r.w, 4) + " = \\hl{" + fmt(r.c, 4) + "}", true) +
+          "<ul><li><b>k = " + fa(r.t) + ":</b> یعنی نوزاد در گروه " + AGES[r.t - 1] + " می‌میرد.</li><li><b>P(T = " + fa(r.t) + "):</b> " + src + ".</li><li><b>T̄ = " + fa(m, 3) + ":</b> میانگین طول عمر؛ جمع k × P همه‌ی سطرها (خط اول فرمول).</li><li><b>مربع فاصله:</b> (" + fa(r.t) + " − " + fa(m, 3) + ")² = " + fa(r.sq, 3) + ".</li><li><b>سهم این جمله در V:</b> " + fa(r.c, 4) + " از " + fa(V, 4) + " (" + fa(100 * r.c / (V || 1), 0) + " درصد).</li></ul>";
+        KC.renderMath(det);
+      }
+      b.querySelectorAll("[data-k], [class*='tk-']").forEach(function (e) {
+        var k = e.getAttribute("data-k"); if (k === null) { var mm = (e.getAttribute("class") || "").match(/tk-(\w+)/); if (!mm) return; k = mm[1]; }
+        e.addEventListener("mouseenter", function () { show(+k); }); e.addEventListener("click", function () { show(+k); });
+      });
+      show(sel);
     }
     subs.push(function () { if (mode) upd(); }); upd();
   };

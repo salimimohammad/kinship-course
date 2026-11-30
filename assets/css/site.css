@@ -442,3 +442,5 @@ table.vmat tr.foot th { color: var(--blue); }
 .tk { cursor: pointer; border-radius: 3px; transition: background .15s; }
 .tk.hot, tr.hot td, td.hot { background: #ffe9a8 !important; }
 .tk.hot { box-shadow: 0 0 0 2px #ffe9a8; }
+.termbox { border-inline-start: 3px solid #e9b84a; }
+.termbox ul { margin: .3rem 0 0; padding-inline-start: 1.2rem; }
