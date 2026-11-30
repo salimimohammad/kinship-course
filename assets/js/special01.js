@@ -138,7 +138,7 @@
     b.appendChild(h("h4", { text: "ب) شبیه‌سازی: چند نوزاد واقعاً به دنیا بیاور و بشمار" }));
     var vc = h("div", { class: "tbl" }), vcBox = h("div", { class: "w-out tracebox" }), vpT = h("div", { class: "tbl" }), vpBox = h("div", { class: "w-out tracebox" });
     b.appendChild(nr); b.appendChild(h("div", { class: "w-btns" }, [again])); b.appendChild(tb); b.appendChild(tbBox);
-    b.appendChild(h("h4", { text: "ج) واریانس با شمردن (همان فرمول بخش ۱): همه‌ی محاسبه‌ها" })); b.appendChild(vc); b.appendChild(vcBox);
+    b.appendChild(h("h4", { text: "ج) واریانس با شمردن (همان فرمول بخش ۱): همه‌ی محاسبه‌ها" })); b.appendChild(h("p", { class: "w-hint", text: "k = طول عمر بر حسب دوره‌ی ۱۵ ساله. «k × تعداد» = کل دوره‌هایی که این نوزادها روی هم زندگی کرده‌اند (از جنس نفر-سال)؛ جمعش ÷ تعداد نوزادها = میانگین طول عمر (امید زندگی شمرده‌شده). بعد فاصله‌ی هر طول عمر از این میانگین، مربع، و میانگینِ مربع‌ها = واریانس." })); b.appendChild(vc); b.appendChild(vcBox);
     b.appendChild(h("h4", { text: "د) واریانس با احتمال (فرمول بخش ۳): همه‌ی محاسبه‌ها" })); b.appendChild(vpT); b.appendChild(vpBox);
     b.appendChild(out);
     function one() { for (var k = 0; k < 4; k++) if (Math.random() > S[k]) return k + 1; return 5; }
@@ -177,12 +177,12 @@
       var cnt = [0, 0, 0, 0, 0]; lives.forEach(function (x) { cnt[x - 1]++; });
       var m = KC.sum(lives) / n, Vo = 0; lives.forEach(function (x) { Vo += (x - m) * (x - m); }); Vo /= n;
       var mp = 0, Vp = 0; P.forEach(function (p, k) { mp += (k + 1) * p; }); P.forEach(function (p, k) { Vp += (k + 1 - mp) * (k + 1 - mp) * p; });
-      tb.innerHTML = "<table><thead><tr><th>k (طول عمر)</th><th>چند نوزاد</th><th>سهم شمرده‌شده</th><th>احتمال از جدول عمر</th></tr></thead><tbody>" +
+      tb.innerHTML = "<table><thead><tr><th>k (طول عمر، دوره)</th><th>چند نوزاد</th><th>سهم شمرده‌شده = تعداد ÷ " + fa(n) + "</th><th>فقط برای مقایسه: احتمال از جدول الف</th></tr></thead><tbody>" +
         cnt.map(function (c, k) {
           return "<tr><td>" + fa(k + 1) + "</td>" +
             cell("c" + k, fa(c), "", "از " + fa(n) + " نوزاد شبیه‌سازی‌شده، " + fa(c) + " نفر در گروه " + AGES[k] + " مردند (شمرده شده، نه حساب).") +
             cell("o" + k, fa(c / n, 4), "c" + k, "سهم شمرده‌شده = تعداد ÷ کل نوزادها = " + fa(c) + " ÷ " + fa(n) + " = " + fa(c / n, 4), "c-blue") +
-            cell("pp" + k, fa(P[k], 4), "p" + k, "از جدول الف (بالا)، ستون «احتمال»، سطر k = " + fa(k + 1) + ": " + fa(P[k], 4), "c-green") + "</tr>";
+            cell("pp" + k, fa(P[k], 4), "p" + k, "این ستون در حساب جدول ب به کار نمی‌رود؛ فقط کنار سهم شمرده‌شده آمده تا ببینی چقدر به هم نزدیک‌اند. از جدول الف، ستون «احتمال»، سطر k = " + fa(k + 1) + ": " + fa(P[k], 4), "c-green") + "</tr>";
         }).join("") +
         "<tr><td><b>واریانس</b></td><td></td>" +
         cell("vo", fa(Vo, 4), "c0,c1,c2,c3,c4", "واریانس با شمردن = " + fa(Vo, 4) + ". همه‌ی محاسبه‌اش در جدول ج (پایین‌تر) آمده؛ از ستون «چند نوزاد» شروع می‌شود.", "c-blue") +
@@ -195,12 +195,12 @@
         var t = k + 1, d = t - mC, d2 = d * d, w = d2 * c; sq += w;
         rowsC += "<tr><td>" + fa(t) + "</td>" +
           cell("C" + k, fa(c), "c" + k, "از جدول ب: " + fa(c) + " نوزاد " + fa(t) + " دوره عمر کردند (شمرده شده).") +
-          cell("KC" + k, fa(t * c), "C" + k, "k × تعداد = " + fa(t) + " × " + fa(c) + " = " + fa(t * c)) +
+          cell("KC" + k, fa(t * c), "C" + k, "دوره‌های زندگی‌شده = k × تعداد = " + fa(t) + " × " + fa(c) + " = " + fa(t * c) + " (" + fa(c) + " نوزاد، هر کدام " + fa(t) + " دوره)") +
           cell("DC" + k, fa(d, 4), "Cm", "k − میانگین = " + fa(t) + " − " + fa(mC, 4) + " = " + fa(d, 4)) +
           cell("D2C" + k, fa(d2, 4), "DC" + k, "مربع = (" + fa(d, 4) + ")² = " + fa(d2, 4)) +
           cell("WC" + k, fa(w, 4), "D2C" + k + ",C" + k, "مربع × تعداد = " + fa(d2, 4) + " × " + fa(c) + " = " + fa(w, 4) + " (این طول عمر " + fa(c) + " بار تکرار شده)") + "</tr>";
       });
-      vc.innerHTML = "<table><thead><tr><th>k</th><th>چند نوزاد</th><th>k × تعداد</th><th>k − میانگین</th><th>مربع</th><th>مربع × تعداد</th></tr></thead><tbody>" + rowsC +
+      vc.innerHTML = "<table><thead><tr><th>k</th><th>چند نوزاد</th><th>k × تعداد = دوره‌های زندگی‌شده</th><th>k − میانگین</th><th>مربع</th><th>مربع × تعداد</th></tr></thead><tbody>" + rowsC +
         "<tr><td><b>جمع</b></td>" + cell("Cn", fa(n), "C0,C1,C2,C3,C4", "جمع نوزادها = " + fa(n)) +
         cell("Cs", fa(sk), "KC0,KC1,KC2,KC3,KC4", "جمع طول عمرها = " + cnt.map(function (c, k) { return fa((k + 1) * c); }).join(" + ") + " = " + fa(sk)) + "<td></td><td></td>" +
         cell("Cq", fa(sq, 4), "WC0,WC1,WC2,WC3,WC4", "جمع مربع‌ها = " + fa(sq, 4)) + "</tr>" +
