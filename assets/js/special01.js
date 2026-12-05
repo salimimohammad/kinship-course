@@ -369,36 +369,85 @@
     if (opt.foot) s += '<tr class="foot"><th>' + opt.foot[0] + "</th>" + opt.foot[1].map(function (x, j) { return '<td class="' + (j === opt.col ? "rc" : "bc") + '">' + fa(x, 4) + "</td>"; }).join("") + "</tr>";
     return s + "</tbody></table>";
   }
+  var SB = "₀₁₂₃₄₅₆₇₈₉";
+  function L(x) { return '<span dir="ltr" style="unicode-bidi:isolate;display:inline-block">' + x + "</span>"; }
+  function sub(i, j) { return SB[i] + SB[j]; }
+  /* ماتریس با خانه‌های قابل ردیابی: f(i, j) → [متن, data-from, توضیح, کلاس] */
+  function tMat(M, corner, col, f, rowLab, colLab) {
+    var s = '<table class="vmat"><thead><tr><th class="corner">' + corner + "</th>" + AGES.map(function (a, j) { return "<th" + (j === col ? ' class="selc"' : "") + ">" + (colLab ? colLab(a) : a) + "</th>"; }).join("") + "</tr></thead><tbody>";
+    M.forEach(function (r, i) {
+      s += "<tr><th>" + (rowLab ? rowLab(AGES[i]) : AGES[i]) + "</th>" + r.map(function (x, j) {
+        var c = f(i, j, x), cls = (c[3] || "") + (j === col ? (x ? " gc" : " gz") : (x ? "" : " z"));
+        return cell(c[4], fa(x, 4), c[1], c[2], cls.trim());
+      }).join("") + "</tr>";
+    });
+    return s + "</tbody></table>";
+  }
   W.mat = function (b) {
     var col = 0;
     var sl = survSliders();
     var cr = btnRow(AGES.map(function (a) { return "سن شروع " + a; }), function (k) { col = k; upd(); });
-    var nBox = h("div", { class: "tbl", style: "direction:ltr" }), mBox = h("div", { class: "tbl", style: "direction:ltr" }), line = h("div", { class: "eqline" }), tb = h("div", { class: "tbl" }), out = h("div", { class: "w-out" });
+    function tbox() { return h("div", { class: "w-out tracebox" }); }
+    var uBox = h("div", { class: "tbl", style: "direction:ltr" }), uT = tbox();
+    var nBox = h("div", { class: "tbl", style: "direction:ltr" }), nT = tbox();
+    var mBox = h("div", { class: "tbl", style: "direction:ltr" }), mT = tbox();
+    var line = h("div", { class: "eqline" }), tb = h("div", { class: "tbl" }), tT = tbox(), out = h("div", { class: "w-out" });
     b.appendChild(sl); b.appendChild(cr);
-    b.appendChild(h("h4", { html: "جزء ۱ و ۲: ماتریس N و η₁ (جمع هر ستون)" })); b.appendChild(nBox);
-    b.appendChild(h("h4", { html: "جزء ۳: ماتریس 2N − I و ضرب η₁ در ستون انتخاب‌شده" })); b.appendChild(mBox); b.appendChild(line);
-    b.appendChild(h("h4", { html: "شکل نهایی برای همه‌ی سن‌های شروع" })); b.appendChild(tb); b.appendChild(out);
+    b.appendChild(h("h4", { html: "نقطه‌ی شروع: ماتریس U" })); b.appendChild(uBox); b.appendChild(uT);
+    b.appendChild(h("h4", { html: "جزء ۱ و ۲: ماتریس N و η₁ (جمع هر ستون)" }));
+    b.appendChild(h("p", { class: "w-hint", text: "در ماتریس سنی، معکوس (I − U) ساده است: هر خانه‌ی N حاصل‌ضرب احتمال‌های بقای زیر قطر U از گروه شروع تا گروه مقصد است. موس را روی هر خانه ببر تا ببینی." }));
+    b.appendChild(nBox); b.appendChild(nT);
+    b.appendChild(h("h4", { html: "جزء ۳: ماتریس 2N − I و ضرب η₁ در ستون انتخاب‌شده" })); b.appendChild(mBox); b.appendChild(mT); b.appendChild(line);
+    b.appendChild(h("h4", { html: "شکل نهایی برای همه‌ی سن‌های شروع" })); b.appendChild(tb); b.appendChild(tT); b.appendChild(out);
     function upd() {
       cr.pick(col);
-      var R = calcN();
-      nBox.innerHTML = matHTML(R.N, { col: col, corner: "N", foot: ["η₁ = جمع ستون", R.e1] });
-      mBox.innerHTML = '<table class="vmat"><thead><tr><th class="corner">η₁ᵀ</th>' + AGES.map(function (a) { return "<th>" + a + "</th>"; }).join("") + "</tr></thead><tbody><tr><th></th>" + R.e1.map(function (x, i) { return '<td class="bc" data-k="m' + i + '">' + fa(x, 4) + "</td>"; }).join("") + "</tr></tbody></table>" +
-        matHTML(R.M, { col: col, corner: "2N − I", tag: "m" });
-      var terms = [], i;
+      var R = calcN(), i, j;
+      var U = [0, 1, 2, 3, 4].map(function (r) { return [0, 1, 2, 3, 4].map(function (c) { return r === c + 1 ? S[c] : 0; }); });
+      uBox.innerHTML = tMat(U, "U", -1, function (r, c, x) {
+        if (r === c + 1) return [0, "", "خانه‌ی " + L("u" + sub(r + 1, c + 1)) + " ماتریس U: احتمال اینکه کسی که در گروه " + AGES[c] + " است، ۱۵ سال بعد زنده باشد و به گروه " + AGES[r] + " برسد؛ برابر " + fa(x, 2) + ". این ورودی است (اسلایدر).", "bc", "U" + c];
+        return [0, "", "خانه‌ی " + L("u" + sub(r + 1, c + 1)) + " صفر است: از گروه " + AGES[c] + " نمی‌شود ۱۵ سال بعد در گروه " + AGES[r] + " بود.", "", "Uz" + r + c];
+      }, function (a) { return "به " + a; }, function (a) { return "از " + a; });
+      nBox.innerHTML = tMat(R.N, "N", col, function (r, c, x) {
+        var id = "N" + r + "_" + c;
+        if (r < c) return [0, "", "خانه‌ی " + L("n" + sub(r + 1, c + 1)) + " صفر است: کسی که از گروه " + AGES[c] + " شروع می‌کند، هرگز به گروه جوان‌تر " + AGES[r] + " برنمی‌گردد.", "", id];
+        if (r === c) return [0, "", "خانه‌ی " + L("n" + sub(r + 1, c + 1)) + " یک است: کسی که از گروه " + AGES[c] + " شروع می‌کند، حتماً یک دوره در همین گروه است.", "", id];
+        var fr = [], tx = [];
+        for (var k = c; k < r; k++) { fr.push("U" + k); tx.push(fa(S[k], 2)); }
+        return [0, fr.join(","), "خانه‌ی " + L("n" + sub(r + 1, c + 1)) + ": احتمال اینکه کسی که از گروه " + AGES[c] + " شروع می‌کند به گروه " + AGES[r] + " برسد (و یک دوره آنجا بماند). برابر است با حاصل‌ضرب بقاهای زیر قطر U در مسیر:<br>" + L(tx.join(" × ") + " = " + fa(x, 4)), "", id];
+      });
+      nBox.innerHTML += '<table class="vmat"><tbody><tr><th class="corner">η₁ = جمع ستون</th>' + R.e1.map(function (x, c) {
+        var fr = [0, 1, 2, 3, 4].map(function (r) { return "N" + r + "_" + c; }).join(","), tx = [0, 1, 2, 3, 4].map(function (r) { return fa(R.N[r][c], 4); });
+        return cell("E" + c, fa(x, 4), fr, "میانگین طول عمر از سن شروع " + AGES[c] + " (η₁): جمع ستون «" + AGES[c] + "» ماتریس N:<br>" + L(tx.join(" + ") + " = " + fa(x, 4)) + " دوره", c === col ? "rc" : "bc");
+      }).join("") + "</tr></tbody></table>";
+      mBox.innerHTML = '<table class="vmat"><thead><tr><th class="corner">η₁ᵀ</th>' + AGES.map(function (a) { return "<th>" + a + "</th>"; }).join("") + "</tr></thead><tbody><tr><th></th>" +
+        R.e1.map(function (x, k) { return cell("R" + k, fa(x, 4), "E" + k, "همان η₁ گروه " + AGES[k] + "، از زیر ماتریس N (جمع ستون «" + AGES[k] + "»)؛ برابر " + fa(x, 4), "bc").replace("<td ", '<td data-k="m' + k + '" '); }).join("") + "</tr></tbody></table>" +
+        tMat(R.M, "2N − I", col, function (r, c, x) {
+          var id = "M" + r + "_" + c, nv = R.N[r][c], d = r === c ? 1 : 0;
+          return [0, "N" + r + "_" + c, "خانه‌ی سطر " + AGES[r] + "، ستون " + AGES[c] + " در ماتریس " + L("2N − I") + ": دو برابر خانه‌ی هم‌جایش در N، منهای خانه‌ی هم‌جایش در I " + (d ? "(روی قطر است، پس I اینجا ۱ است)" : "(بیرون قطر است، پس I اینجا ۰ است)") + ":<br>" + L("2 × n" + sub(r + 1, c + 1) + " − " + fa(d) + " = 2 × " + fa(nv, 4) + " − " + fa(d) + " = " + fa(x, 4)), "", id];
+        });
+      /* data-k برای پیوند جمله‌های فرمول با ستون انتخاب‌شده */
+      for (i = 0; i < 5; i++) { var cm = mBox.querySelector('[data-id="M' + i + "_" + col + '"]'); if (cm) cm.setAttribute("data-k", "m" + i); }
+      var terms = [];
       for (i = 0; i < 5; i++) if (R.M[i][col]) terms.push(tk("m" + i, "\\rw{" + fmt(R.e1[i], 4) + "}(\\cl{" + fmt(R.M[i][col], 4) + "})"));
       line.innerHTML = KC.tex("\\htmlClass{c-orange}{\\eta_{2}}\\ (" + LAT[col] + ") = " + terms.join(" + ") + " = \\htmlClass{c-orange}{" + fmt(R.e2[col], 4) + "}", true) +
         KC.tex("V = \\htmlClass{c-orange}{" + fmt(R.e2[col], 4) + "} - \\rw{" + fmt(R.e1[col], 4) + "}^2 = \\hl{" + fmt(R.V[col], 4) + "}", true);
       tb.innerHTML = "<table><thead><tr><th>سن شروع</th>" + AGES.map(function (a, j) { return "<th" + (j === col ? ' class="selc"' : "") + ">" + a + "</th>"; }).join("") + "</tr></thead><tbody>" +
-        "<tr><td>η₁ (میانگین، دوره)</td>" + R.e1.map(function (x) { return "<td>" + span("c-blue", fa(x, 4)) + "</td>"; }).join("") + "</tr>" +
-        "<tr><td>η₂ (میانگین T²)</td>" + R.e2.map(function (x) { return "<td>" + span("c-orange", fa(x, 3)) + "</td>"; }).join("") + "</tr>" +
-        "<tr><td>V</td>" + R.V.map(function (x) { return "<td>" + span("c-red", fa(x, 3)) + "</td>"; }).join("") + "</tr>" +
-        "<tr><td>انحراف معیار (سال)</td>" + R.V.map(function (x) { return "<td>" + fa(15 * Math.sqrt(x), 1) + "</td>"; }).join("") + "</tr></tbody></table>";
+        "<tr><td>η₁ (میانگین، دوره)</td>" + R.e1.map(function (x, c) { return cell("F1_" + c, span("c-blue", fa(x, 4)), "E" + c, "همان η₁، از زیر ماتریس N (جمع ستون «" + AGES[c] + "»)؛ برابر " + fa(x, 4)); }).join("") + "</tr>" +
+        "<tr><td>η₂ (میانگین T²)</td>" + R.e2.map(function (x, c) {
+          var fr = [], tx = [];
+          for (var r = 0; r < 5; r++) if (R.M[r][c]) { fr.push("R" + r, "M" + r + "_" + c); tx.push(fa(R.e1[r], 4) + " × " + fa(R.M[r][c], 4)); }
+          return cell("F2_" + c, span("c-orange", fa(x, 3)), fr.join(","), "میانگین مربع طول عمر از سن شروع " + AGES[c] + " (η₂): سطر η₁ ضربدر ستون «" + AGES[c] + "» ماتریس " + L("2N − I") + "، خانه‌به‌خانه و جمع:<br>" + L(tx.join(" + ") + " = " + fa(x, 4)));
+        }).join("") + "</tr>" +
+        "<tr><td>V</td>" + R.V.map(function (x, c) { return cell("FV_" + c, span("c-red", fa(x, 3)), "F2_" + c + ",F1_" + c, "واریانس: میانگین مربع‌ها منهای مربع میانگین:<br>" + L("V = η₂ − η₁² = " + fa(R.e2[c], 4) + " − " + fa(R.e1[c], 4) + "² = " + fa(R.e2[c], 4) + " − " + fa(R.e1[c] * R.e1[c], 4) + " = " + fa(x, 4))); }).join("") + "</tr>" +
+        "<tr><td>انحراف معیار (سال)</td>" + R.V.map(function (x, c) { return cell("FS_" + c, fa(15 * Math.sqrt(x), 1), "FV_" + c, "انحراف معیار به سال (هر دوره ۱۵ سال است):<br>" + L("15 × √V = 15 × √" + fa(x, 4) + " = " + fa(15 * Math.sqrt(x), 1)) + " سال"); }).join("") + "</tr></tbody></table>";
       var P = dist(), e2t = 0; P.forEach(function (r, k) { e2t += (k + 1) * (k + 1) * r.p; });
       out.innerHTML = "ستون سبز در N می‌گوید کسی که از «" + AGES[col] + "» شروع می‌کند، چند دوره در هر گروه می‌ماند؛ جمعش η₁ است. برای η₂ سطر آبی (η₁) خانه‌به‌خانه در ستون سبز 2N − I ضرب و جمع می‌شود." +
-        '<div class="w-hint">موس را روی هر جمله‌ی فرمول η₂ ببر (در گوشی: لمس کن) تا خانه‌ی η₁ و خانه‌ی ستون سبز آن پررنگ شوند.</div>' +
-        '<div class="w-hint">کنترل: η₂ نوزاد از راه جدول آزمایشگاه قبل = ' + fa(e2t, 3) + "؛ از راه ماتریس = " + fa(R.e2[0], 3) + ". دو راه، یک جواب. صفرهای بالای قطر یعنی کسی به گروه جوان‌تر برنمی‌گردد.</div>";
+        '<div class="w-hint">موس را روی هر خانه‌ی هر ماتریس یا جدول ببر (در گوشی: لمس کن): زیر همان جدول نوشته می‌شود از کجا آمده، و خانه‌های ریشه‌اش تا ماتریس U آبی می‌شوند. روی جمله‌های فرمول η₂ هم که بروی، خانه‌ی η₁ و خانه‌ی ستون سبز آن پررنگ می‌شوند.</div>' +
+        '<div class="w-hint">کنترل: η₂ نوزاد از راه جدول آزمایشگاه قبل = ' + fa(e2t, 3) + "؛ از راه ماتریس = " + fa(R.e2[0], 3) + ". دو راه، یک جواب.</div>";
+      [uT, nT, mT, tT].forEach(function (x) { x.innerHTML = ""; });
+      traceCells(b); linkHover(b);
     }
-    subs.push(function () { upd(); linkHover(b); }); upd(); linkHover(b);
+    subs.push(upd); upd();
   };
 
   /* =========================================================

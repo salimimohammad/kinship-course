@@ -451,3 +451,5 @@ td.anc { box-shadow: inset 0 0 0 1px #9db8ef; background: #f0f5ff !important; }
 td.dep { box-shadow: inset 0 0 0 2px var(--green); }
 .fxline .fx { cursor: pointer; border-radius: 3px; }
 .fxline .fx.hot { background: #ffe9a8; box-shadow: 0 0 0 2px #ffe9a8; }
+.tbl table.vmat, table.vmat { direction: ltr !important; }
+table.vmat th { direction: rtl; unicode-bidi: isolate; }
