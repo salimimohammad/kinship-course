@@ -38,7 +38,11 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;border-bottom:1
 </div></header>
 
 <style>
-.main{display:grid;grid-template-columns:minmax(0,410px) minmax(0,1fr);gap:28px;align-items:start}
+.top3{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:stretch}.top3>.card{margin:0}.top3 .needs{margin:0;align-self:stretch}
+.segs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}.sg .seg{margin:0}
+.mid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}.mid>.card{margin:0}
+.b2{background:var(--card);border-block:1px solid var(--line)}.b2 .card{background:var(--bg)}
+.b3 .res{max-width:980px;margin:0 auto}.b1{padding-bottom:20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
 .card h3{margin:0 0 10px;font-size:17px}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--plum);border-radius:10px;overflow:hidden;margin-bottom:8px}
@@ -85,26 +89,24 @@ select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line
 #tree{min-height:720px}
 .busy{position:fixed;inset-inline-start:16px;bottom:16px;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:14px;z-index:9}
 .fdist{display:grid;gap:4px;margin:4px 0 0}.fdist div{display:grid;grid-template-columns:minmax(6.5em,auto) minmax(30px,1fr) auto;gap:8px;align-items:center;font-size:13px}.fdist span:last-child{white-space:nowrap}.fdist b{display:block;height:12px;border-radius:6px;background:var(--teal)}
-@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
-@media(min-width:901px) and (min-height:860px){.res{position:sticky;top:8px}}
+@media(max-width:900px){.top3,.mid{grid-template-columns:minmax(0,1fr)}.segs{grid-template-columns:minmax(0,1fr)}}
 </style>
-<main class="band"><div class="wrap main">
-<section>
- <div class="card">
-  <h3>۱. مدل را انتخاب کنید</h3>
-  <div class="segl">نوع</div>
-  <div class="seg" role="group" aria-label="نوع مدل"><button type="button" data-k="kind" data-v="simple" aria-pressed="true">ساده</button><button type="button" data-k="kind" data-v="ms" aria-pressed="false">چندحالته (مثلاً وضع زناشویی)</button></div>
-  <div class="segl">جنس</div>
-  <div class="seg" role="group" aria-label="جنس"><button type="button" data-k="sex" data-v="one" aria-pressed="true">یک‌جنسی (فقط زنان)</button><button type="button" data-k="sex" data-v="two" aria-pressed="false">دوجنسی (زن و مرد)</button></div>
-  <div class="segl">زمان</div>
-  <div class="seg" role="group" aria-label="زمان"><button type="button" data-k="time" data-v="fixed" aria-pressed="true">ثابت در زمان</button><button type="button" data-k="time" data-v="tv" aria-pressed="false">متغیر در زمان</button></div>
-  <label class="chk"><input type="checkbox" id="cod"> علت مرگ خویشاوندان را هم حساب کن</label>
-  <p class="small mut" id="modelNote" style="margin:4px 0 0"></p>
+<main>
+<section class="band b1"><div class="wrap">
+ <div class="top3">
+  <div class="card">
+   <h3>۱. مدل را انتخاب کنید</h3>
+   <div class="segs"><div class="sg"><div class="segl">نوع</div><div class="seg" role="group" aria-label="نوع مدل"><button type="button" data-k="kind" data-v="simple" aria-pressed="true">ساده</button><button type="button" data-k="kind" data-v="ms" aria-pressed="false">چندحالته (مثلاً وضع زناشویی)</button></div></div><div class="sg"><div class="segl">جنس</div><div class="seg" role="group" aria-label="جنس"><button type="button" data-k="sex" data-v="one" aria-pressed="true">یک‌جنسی (فقط زنان)</button><button type="button" data-k="sex" data-v="two" aria-pressed="false">دوجنسی (زن و مرد)</button></div></div><div class="sg"><div class="segl">زمان</div><div class="seg" role="group" aria-label="زمان"><button type="button" data-k="time" data-v="fixed" aria-pressed="true">ثابت در زمان</button><button type="button" data-k="time" data-v="tv" aria-pressed="false">متغیر در زمان</button></div></div></div>
+   <label class="chk"><input type="checkbox" id="cod"> علت مرگ خویشاوندان را هم حساب کن</label>
+   <p class="small mut" id="modelNote" style="margin:4px 0 0"></p>
+  </div>
+  <div class="needs" id="needs"></div>
  </div>
+</div></section>
 
+<section class="band b2"><div class="wrap mid">
  <div class="card" id="dataCard">
   <h3>۲. داده‌ها را بدهید</h3>
-  <div class="needs" id="needs"></div>
   <div class="tpl"><button class="btn ghost" id="tplBtn" type="button">دانلود فایل نمونه‌ی همین مدل</button><p class="small mut" id="tplNote" style="margin:4px 0 0">فایل نمونه دقیقاً همان شکلی است که سایت می‌خواهد؛ عددهای خودتان را جایش بگذارید.</p></div>
   <div id="statesBox"></div>
   <div id="slots"></div>
@@ -116,6 +118,7 @@ select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line
   <div id="msg" class="msg" role="status"></div>
  </div>
 
+ <div class="side">
  <div class="card">
   <h3>۳. سناریو (اختیاری)</h3>
   <p class="small mut" style="margin:0">هر تعداد قاعده که بخواهید اضافه کنید؛ قاعده‌ها به ترتیب روی نرخ‌های پایه اعمال می‌شوند و نتیجه کنار حالت پایه نمایش داده می‌شود.</p>
@@ -139,9 +142,12 @@ select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line
   <label class="chk if-one"><input type="checkbox" id="femOnly"> نرخ‌ها فقط موالید دختر را می‌شمارند</label>
   <label class="chk"><input type="checkbox" id="merge" checked> ادغام زیرگروه‌ها (بزرگ‌تر و کوچک‌تر)</label>
  </div>
-</section>
+ </div>
+</div></section>
 
-<section class="res">
+<section class="band b3"><div class="wrap">
+ <div class="res">
+ <p class="segl" style="margin:0 0 4px">نتیجه</p>
  <h2><span id="who">خویشاوندان یک زن</span> در سن <span class="big" id="ageBig">35</span> سالگی<span id="whenT"></span></h2>
  <p class="small mut" id="treeNote"></p>
  <div class="ctrls">
@@ -152,8 +158,9 @@ select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line
  </div>
  <div class="fig" id="tree"><svg id="treeSvg" role="img" aria-label="درخت خویشاوندی"></svg></div>
  <div class="if-ms" id="focalBox"><p class="small" style="margin:8px 0 0"><b>وضع خود فرد مرجع در این سن</b> (به شرط زنده بودن)</p><div class="fdist" id="fdist"></div></div>
-</section>
-</div></main>
+ </div>
+</div></section>
+</main>
 
 <style>.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:6px 0 10px}.legend label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}.legend i{width:14px;height:14px;border-radius:50%;display:inline-block}#curve,#trend{min-height:360px}</style>
 <section class="band" style="background:var(--card)"><div class="wrap">
