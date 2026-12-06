@@ -27,7 +27,7 @@ const busy = on => { $("busy").hidden=!on; };
 
 // ---------------- state ----------------
 const ST = {kind:"simple", sex:"one", time:"fixed", cod:false};
-let wb=null, MAP=null, data=null, res=null, resS=null, scen=null, agg=null, aggS=null, rules=[], hidden=new Set(), SAMPLES={};
+let data=null, res=null, resS=null, scen=null, agg=null, aggS=null, rules=[], hidden=new Set(), SAMPLES={};
 const isMS = () => ST.kind==="ms", two = () => ST.sex==="two", tv = () => ST.time==="tv", codOn = () => !isMS()&&ST.cod;
 
 function syncUI(){
@@ -38,9 +38,9 @@ function syncUI(){
   document.querySelectorAll(".if-tv").forEach(e=>e.hidden=!tv());
   document.querySelectorAll(".if-ms").forEach(e=>e.hidden=!isMS());
   $("tvScen").hidden=!tv(); $("tvScenNote").hidden=!tv();
-  $("msSampleBox").hidden=!isMS()||!!wb;
+  $("msSampleBox").hidden=!isMS()||usingUser;
   $("yearBox").hidden=!(data&&!tv()&&data.years&&data.years.length>1);
-  $("sample").hidden=!wb;
+  $("sample").hidden=!hasFiles(); if(window.top!==window.self){ $("tplBtn").disabled=true; $("tplNote").textContent="در این پیش‌نمایش دانلود ممکن نیست؛ در سایت اصلی کار می‌کند."; }
   $("modelNote").textContent = isMS()?(two()||tv()?"این حالت همان تابع kin_multi_stage_time_variant_2sex در DemoKin است.":"این حالت همان تابع kin_multi_stage در DemoKin است."):"";
   renderPresets();
 }
@@ -70,76 +70,96 @@ async function sampleData(){
 }
 
 // ---------------- files ----------------
-function readFile(file){
-  if(/\.(accdb|mdb)$/i.test(file.name)){msg("فایل اکسس مستقیم خوانده نمی‌شود؛ از راهنمای پایین صفحه خروجی اکسل بگیرید.","err");return;}
-  if(typeof XLSX==="undefined"){msg("کتابخانه‌ی خواندن اکسل بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.","err");return;}
+const FILES=[];
+function sheet(f,i){ const F=FILES[f]; i=+i||0; if(!F.cache[i]){ const a=XLSX.utils.sheet_to_json(F.wb.Sheets[F.wb.SheetNames[i]],{header:1,raw:true,blankrows:false}); const head=(a[0]||[]).map((h,j)=>h==null||h===""?"ستون "+(j+1):String(h)); F.cache[i]={head,H:head.map(h=>h.trim().toLowerCase()),rows:a.slice(1)}; } return F.cache[i]; }
+const sheetsOf = f => FILES[f].wb.SheetNames.map((_,i)=>i);
+function readFile(file){ return new Promise((ok,bad)=>{
+  if(/\.(accdb|mdb)$/i.test(file.name)) return bad(new Error("فایل اکسس مستقیم خوانده نمی‌شود؛ در اکسس از زبانه‌ی External Data خروجی Excel بگیرید و آن را بدهید."));
+  if(typeof XLSX==="undefined") return bad(new Error("کتابخانه‌ی خواندن اکسل بارگذاری نشد."));
   const r=new FileReader();
-  r.onload=e=>{try{const u8=new Uint8Array(e.target.result);
-    if(/\.(csv|txt)$/i.test(file.name)){let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(u8);}catch(_){t=new TextDecoder("windows-1256").decode(u8);}wb=XLSX.read(t.replace(/^﻿/,""),{type:"string"});}
+  r.onload=e=>{ try{ const u8=new Uint8Array(e.target.result); let wb;
+    if(/\.(csv|txt)$/i.test(file.name)){ let t; try{t=new TextDecoder("utf-8",{fatal:true}).decode(u8);}catch(_){t=new TextDecoder("windows-1256").decode(u8);} wb=XLSX.read(t.replace(/^﻿/,""),{type:"string"}); }
     else wb=XLSX.read(u8,{type:"array"});
-    wb.cache={}; wb.fname=file.name; MAP=null; $("srcNote").textContent="فایل شما: "+file.name; guessMap(); renderMap(); build();
-  }catch(err){msg("فایل خوانده نشد: "+err.message,"err");}};
-  r.readAsArrayBuffer(file);
-}
-function sheet(i){ i=+i; if(!wb.cache[i]){ const a=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[i]],{header:1,raw:true,blankrows:false}); const head=(a[0]||[]).map((h,j)=>h==null||h===""?"ستون "+(j+1):String(h)); wb.cache[i]={head,H:head.map(h=>h.trim().toLowerCase()),rows:a.slice(1)}; } return wb.cache[i]; }
+    FILES.push({name:file.name,wb,cache:{}}); ok(FILES.length-1); }catch(err){ bad(new Error("فایل خوانده نشد: "+err.message)); } };
+  r.onerror=()=>bad(new Error("فایل خوانده نشد.")); r.readAsArrayBuffer(file); }); }
 const RE = {age:/^(age|x|سن|گروه|سال سن)/, year:/^(year|yr|سال|period|time)$/, sex:/^(sex|gender|جنس)/, state:/(state|stage|status|marital|marst|mstat|parity|وضع|حالت|تاهل|تأهل|زناشویی)/, from:/^(from|از)/, to:/^(to|به)/, prob:/(prob|احتمال|rate|نرخ|p$)/,
   mort:/(^p$|^q$|^l$|^p[fm]?$|^q[fm]?$|^l[fm]?$|px|qx|lx|surv|death|mort|بقا|مرگ|بازمان|فوت)/, fert:/(^f$|^f[fm]$|fx|asfr|fert|بارور|موالید)/,
-  male:/(^|[^a-z])(m|male|males|men)([^a-z]|$)|^pm|^qm|^lm|^fm|مرد|پسر/, female:/^pf|^qf|^lf|^ff|female|women|زن|دختر/};
+  male:/(^|[^a-z])(m|male|males|men)([^a-z]|$)|^pm|^qm|^lm|^fm|مرد|پسر/, cause:/(cause|cod|علت)/i, trans:/(trans|گذار)/i};
 const findCol=(H,re,ex=[])=>H.findIndex((h,i)=>!ex.includes(i)&&re.test(h));
 const stateCol=(H,ex=[])=>H.findIndex((h,i)=>!ex.includes(i)&&RE.state.test(h)&&!RE.mort.test(h)&&!RE.fert.test(h)&&!/( به |_to_| to |→|->)/.test(h));
 function isYearHead(h){ const v=num(h); return Number.isInteger(v)&&v>1700&&v<2300; }
-function guessSimpleCols(si){
-  const {H}=sheet(si), age=Math.max(0,findCol(H,RE.age)), year=findCol(H,RE.year,[age]);
-  const used=[age,year];
-  const morts=H.map((_,i)=>i).filter(i=>!used.includes(i)&&RE.mort.test(H[i])&&!/^f/.test(H[i]));
-  const ferts=H.map((_,i)=>i).filter(i=>!used.includes(i)&&!morts.includes(i)&&RE.fert.test(H[i]));
-  const pick=(l,sx)=>l.find(i=>sx==="m"?RE.male.test(H[i]):!RE.male.test(H[i]));
-  const free=H.map((_,i)=>i).filter(i=>!used.includes(i));
-  return {age, year, mf:pick(morts,"f")??free[0]??0, mm:pick(morts,"m")??-1, ff:pick(ferts,"f")??free[1]??0, fm:pick(ferts,"m")??-1};
+const isM = h => RE.mort.test(h)&&!RE.fert.test(h), isF = h => RE.fert.test(h), isMale = h => RE.male.test(h);
+const mtypeOf = h => /(^q|qx|death|مرگ|فوت)/.test(h)?"qx":/(^l|lx|بازمان)/.test(h)?"lx":"px";
+const sexOf=v=>{ const t=String(v??"").trim().toLowerCase(); return /^(f|female|females|w|woman|women|زن|زنان|2)$/.test(t)?"f":/^(m|male|males|man|men|مرد|مردان|1)$/.test(t)?"m":null; };
+const DE = s => { throw new Error(s); };
+
+// ---------------- what each model needs ----------------
+let STATES={names:["هرگز ازدواج‌نکرده","متأهل","مطلقه","بیوه"],newborn:0,parity:false};
+const PRESET_STATES={marital:{names:["هرگز ازدواج‌نکرده","متأهل","مطلقه","بیوه"],parity:false},parity:{names:["بدون فرزند","یک فرزند","دو فرزند","سه فرزند","چهار فرزند","پنج فرزند و بیشتر"],parity:true}};
+const by = () => "سن"+(two()?"، جنس":"")+(tv()?" و سال":"");
+function slotDefs(){
+  if(isMS()) return [
+    {k:"mort",t:"مرگ‌ومیر هر وضع",need:`احتمال مرگ (qx) یا بقا (px) برای هر وضع، به تفکیک ${by()}`},
+    {k:"fert",t:"باروری هر وضع",need:`نرخ باروری ویژه‌ی سنی برای هر وضع، به تفکیک ${by()}`},
+    {k:"trans",t:"گذار بین وضع‌ها",need:`احتمال رفتن از یک وضع به وضع دیگر در یک سال (مثلاً ازدواج، طلاق، بیوگی)، به تفکیک ${by()}`}];
+  const sx=two()?"زنان و مردان (مردان اختیاری؛ اگر نباشد مثل زنان)":"زنان", yr=tv()?"سن و سال (دست‌کم دو سال)":"سن";
+  return [
+    {k:"mort",t:"مرگ‌ومیر",need:`احتمال مرگ (qx)، بقا (px) یا بازماندگان (lx) ${sx}، به تفکیک ${yr}`},
+    {k:"fert",t:"باروری",need:`نرخ باروری ویژه‌ی سنی ${sx}، به تفکیک ${yr}`},
+    ...(codOn()?[{k:"cod",t:"علت مرگ",need:"برای هر علت یک ستون (تعداد مرگ، نرخ یا سهم آن علت) به تفکیک سن؛ سال و جنس اختیاری"}]:[])];
 }
-function guessMap(){
-  const S=wb.SheetNames.map((_,i)=>sheet(i)), good=S.map((s,i)=>s.rows.length>=3?i:-1).filter(i=>i>=0);
-  if(isMS()){
-    const L=good.find(i=>stateCol(S[i].H)>=0&&findCol(S[i].H,RE.from)<0);
-    if(L!=null){
-      const A=L, B=good.find(i=>findCol(S[i].H,RE.from)>=0)??good.find(i=>i!==A)??A;
-      const a=S[A].H, b=S[B].H, ag=Math.max(0,findCol(a,RE.age)), st=Math.max(0,stateCol(a,[ag]));
-      const yr=findCol(a,RE.year,[ag,st]), sx=findCol(a,RE.sex,[ag,st,yr]), mo=findCol(a,RE.mort,[ag,st,yr,sx]), fe=findCol(a,RE.fert,[ag,st,yr,sx,mo]);
-      const bag=Math.max(0,findCol(b,RE.age)), fr=Math.max(0,findCol(b,RE.from,[bag])), to=Math.max(0,findCol(b,RE.to,[bag,fr])), pr=findCol(b,RE.prob,[bag,fr,to]);
-      MAP={fmt:"long",names:{},A,age:ag,state:st,mort:mo<0?2:mo,fert:fe<0?3:fe,B,bage:bag,from:fr,to,prob:pr<0?3:pr,newborn:null,parity:false,year:yr,sex:sx,byear:findCol(b,RE.year,[bag,fr,to]),bsex:findCol(b,RE.sex,[bag,fr,to])};
-      guessUnits(S[A].rows,MAP.mort,MAP.fert,a);
-    } else {
-      const A=good.find(i=>!/(trans|گذار)/i.test(wb.SheetNames[i]))??good[0]??0, a=S[A].H;
-      const ag=Math.max(0,findCol(a,RE.age)), yr=findCol(a,RE.year,[ag]), sx=findCol(a,RE.sex,[ag,yr]);
-      const states=wideStates(S[A].head,[ag,yr,sx]);
-      const B=good.find(i=>/(trans|گذار)/i.test(wb.SheetNames[i]))??good.find(i=>i!==A)??A, b=S[B].H;
-      const bag=Math.max(0,findCol(b,RE.age)), byr=findCol(b,RE.year,[bag]), bsx=findCol(b,RE.sex,[bag,byr]);
-      const used=B===A?states.flatMap(o=>[o.mort,o.fert]):[];
-      MAP={fmt:"wide",A,age:ag,year:yr,sex:sx,states,B,bage:bag,byear:byr,bsex:bsx,trans:wideTrans(S[B].head,[bag,byr,bsx,...used],states.map(o=>o.name)),newborn:null,parity:false};
-      if(states.length){ guessUnits(S[A].rows,states[0].mort,states.find(o=>o.fert>=0)?.fert??-1,a); }
-    }
-    return;
+const SL={};
+const slot = k => { const key=(isMS()?"ms:":"s:")+k; return SL[key]||(SL[key]={file:-1}); };
+const hasFiles = () => FILES.length>0;
+
+// ---------------- guessing which column is which ----------------
+function bestSheet(f,score){ let b=0,bs=-1; for(const i of sheetsOf(f)){ const S=sheet(f,i); if(S.rows.length<2) continue; const v=score(S,FILES[f].wb.SheetNames[i].toLowerCase()); if(v>bs){bs=v;b=i;} } return {i:b,score:bs}; }
+function codeMap(codes){ const N=STATES.names, out={};
+  codes.forEach((c,ci)=>{ const t=String(c).toLowerCase(); let j=N.findIndex(n=>n.toLowerCase()===t); if(j<0) j=N.findIndex(n=>t.includes(n.toLowerCase())||n.toLowerCase().includes(t)); if(j<0&&codes.length===N.length) j=ci; out[c]=j; });
+  return out; }
+function codesOf(f,si,col){ const S=sheet(f,si), seen=[]; for(const r of S.rows){ const v=r[col]; if(v==null||v==="") continue; const t=String(v).trim(); if(!seen.includes(t)) seen.push(t); } return seen.sort((a,b)=>(+a)-(+b)||a.localeCompare(b)); }
+function guessSlot(k,f,fs,ff){
+  const pickS=(sc)=>fs!=null?{i:+fs}:bestSheet(f,sc);
+  const S0={file:f}, N=STATES.names;
+  if(!isMS()&&(k==="mort"||k==="fert")){
+    const test=k==="mort"?isM:isF;
+    const {i}=pickS((S,n)=>S.H.filter(test).length*3+(test(n)?5:0)+(S.head.slice(1).filter(isYearHead).length>=2&&test(n)?5:0)-(k==="mort"&&isF(n)?6:0)-(k==="fert"&&isM(n)?6:0));
+    const S=sheet(f,i), years=ff?ff==="years":S.head.slice(1).filter(isYearHead).length>=2;
+    if(years){ const nm=FILES[f].wb.SheetNames; const male=sheetsOf(f).find(j=>j!==i&&isMale(nm[j].toLowerCase())&&test(nm[j].toLowerCase()));
+      return {S:{...S0,sheet:i,fmt:"years",age:0,year:-1,sexc:-1,f:-1,m:-1,sheetM:male??-1,mtype:mtypeOf(nm[i].toLowerCase()),unit:1},ok:test(nm[i].toLowerCase())}; }
+    const age=Math.max(0,findCol(S.H,RE.age)), year=findCol(S.H,RE.year,[age]);
+    const cand=S.H.map((h,j)=>j).filter(j=>j!==age&&j!==year&&test(S.H[j]));
+    const fc=cand.find(j=>!isMale(S.H[j])), mc=cand.find(j=>isMale(S.H[j]));
+    const o={...S0,sheet:i,fmt:"rows",age,year,sexc:-1,f:fc??-1,m:mc??-1,sheetM:-1,mtype:fc!=null?mtypeOf(S.H[fc]):"qx",unit:1};
+    if(k==="fert"&&fc!=null){ let t=0,ys=new Set(); for(const r of S.rows){ const v=num(r[fc]); if(!isNaN(v)) t+=v; if(year>=0) ys.add(r[year]); } if(/هزار|1000/.test(S.head[fc])||t/Math.max(1,ys.size)>40) o.unit=1000; }
+    return {S:o,ok:fc!=null};
   }
-  // simple
-  let fmt="single", si=good[0]??0;
-  const ly=good.find(i=>findCol(S[i].H,RE.year)>=0);
-  const wide=good.filter(i=>S[i].head.slice(1).filter(isYearHead).length>=2);
-  if(ly!=null){fmt="long";si=ly;} else if(wide.length){fmt="wide";}
-  const c=guessSimpleCols(si);
-  const wname=(re,sx)=>wide.find(i=>re.test(wb.SheetNames[i].toLowerCase())&&(sx==null||(sx==="m"?RE.male.test(wb.SheetNames[i].toLowerCase()):!RE.male.test(wb.SheetNames[i].toLowerCase()))));
-  const W={mf:wname(RE.mort,"f")??wide[0]??0, mm:wname(RE.mort,"m")??-1, ff:wname(RE.fert,"f")??wide[1]??wide[0]??0, fm:wname(RE.fert,"m")??-1};
-  MAP={fmt,sheet:si,...c,W};
-  // cause-of-death sheet
-  const cs=good.find(i=>/(cause|cod|علت)/i.test(wb.SheetNames[i]))??si; MAP.cod=guessCod(cs);
-  if(fmt!=="wide") guessUnits(S[si].rows,MAP.mf,MAP.ff,S[si].H);
-  else { const w=sheet(W.mf); $("mType").value=/(^q|qx|death|مرگ|فوت)/.test(wb.SheetNames[W.mf].toLowerCase())?"qx":/(^l|lx)/.test(wb.SheetNames[W.mf].toLowerCase())?"lx":"px"; let t=0; const fs=sheet(W.ff); for(const r of fs.rows) {const v=num(r[1]); if(!isNaN(v)) t+=v;} $("fUnit").value=t>40?"1000":"1"; void w; }
-}
-const stripHead=h=>String(h).replace(/(px|qx|lx|fx|asfr|survival|surv|death|mortality|mort|fertility|fert|rate|prob)/gi," ").replace(/احتمال|بقای|بقا|مرگ‌ومیر|مرگ و میر|مرگ|باروری|نرخ|فوت/g," ").replace(/[_\-.:()\[\]]/g," ").replace(/\s+/g," ").trim();
-function wideStates(head,ex){
-  const m=new Map();
-  head.forEach((h,i)=>{ if(ex.includes(i)) return; const L=String(h).toLowerCase(), isF=RE.fert.test(L), isM=!isF&&RE.mort.test(L); if(!isF&&!isM) return;
-    const k=stripHead(h)||String(h); if(!m.has(k)) m.set(k,{name:k,mort:-1,fert:-1}); m.get(k)[isF?"fert":"mort"]=i; });
-  return [...m.values()].filter(o=>o.mort>=0);
+  if(k==="cod"){
+    const {i}=pickS((S,n)=>(RE.cause.test(n)?10:0)+S.H.filter(h=>!isM(h)&&!isF(h)&&!RE.age.test(h)&&!RE.year.test(h)&&!RE.sex.test(h)).length);
+    const S=sheet(f,i), age=Math.max(0,findCol(S.H,RE.age)), year=findCol(S.H,RE.year,[age]), sexc=findCol(S.H,RE.sex,[age,year]);
+    const causes=S.H.map((h,j)=>j).filter(j=>![age,year,sexc].includes(j)&&!isM(S.H[j])&&!isF(S.H[j]));
+    return {S:{...S0,sheet:i,age,year,sexc,causes},ok:RE.cause.test(FILES[f].wb.SheetNames[i])&&causes.length>0};
+  }
+  if(k==="mort"||k==="fert"){ // multistate rates
+    const test=k==="mort"?isM:isF, nameHit=h=>N.some(n=>h.includes(n.toLowerCase()));
+    const {i}=pickS((S,n)=>(test(n)?6:0)+(stateCol(S.H)>=0?3:0)+S.H.filter(h=>test(h)&&nameHit(h)).length*2+S.H.filter(test).length);
+    const S=sheet(f,i), age=Math.max(0,findCol(S.H,RE.age)), year=findCol(S.H,RE.year,[age]), sexc=findCol(S.H,RE.sex,[age,year]), sc=stateCol(S.H,[age,year,sexc]);
+    const sheetHas=test(FILES[f].wb.SheetNames[i].toLowerCase());
+    if(ff?ff==="long":sc>=0){ const v=S.H.findIndex((h,j)=>![age,year,sexc,sc].includes(j)&&test(h)); const codes=codesOf(f,i,Math.max(0,sc));
+      return {S:{...S0,sheet:i,fmt:"long",age,year,sexc,scol:Math.max(0,sc),vcol:v,codes:codeMap(codes),mtype:v>=0?mtypeOf(S.H[v]):"qx",unit:1},ok:v>=0}; }
+    const cols=N.map(n=>{ const L=n.toLowerCase(); let j=S.H.findIndex((h,c)=>![age,year,sexc].includes(c)&&h.includes(L)&&test(h)); if(j<0&&sheetHas) j=S.H.findIndex((h,c)=>![age,year,sexc].includes(c)&&h.includes(L)&&!(k==="mort"?isF(h):isM(h))); return j; });
+    const any=cols.find(c=>c>=0); return {S:{...S0,sheet:i,fmt:"wide",age,year,sexc,cols,mtype:any!=null?mtypeOf(S.H[any]):"qx",unit:1},ok:cols.some(c=>c>=0)};
+  }
+  if(k==="trans"){
+    const {i}=pickS((S,n)=>(RE.trans.test(n)?8:0)+(findCol(S.H,RE.from)>=0?6:0)+wideTrans(S.head,[],N).length*2);
+    const S=sheet(f,i), age=Math.max(0,findCol(S.H,RE.age)), year=findCol(S.H,RE.year,[age]), sexc=findCol(S.H,RE.sex,[age,year]);
+    const fc=findCol(S.H,RE.from,[age,year,sexc]);
+    if(ff?ff==="long":fc>=0){ const tc=findCol(S.H,RE.to,[age,year,sexc,fc]), pc=findCol(S.H,RE.prob,[age,year,sexc,fc,tc]); const codes=[...new Set([...codesOf(f,i,Math.max(0,fc)),...(tc>=0?codesOf(f,i,tc):[])])];
+      return {S:{...S0,sheet:i,fmt:"long",age,year,sexc,fcol:Math.max(0,fc),tcol:tc,pcol:pc,codes:codeMap(codes)},ok:tc>=0&&pc>=0}; }
+    const tr=wideTrans(S.head,[age,year,sexc],N).map(t=>({col:t.col,from:N.indexOf(t.from),to:N.indexOf(t.to)}));
+    return {S:{...S0,sheet:i,fmt:"wide",age,year,sexc,trans:tr},ok:tr.length>0};
+  }
+  return {S:S0,ok:false};
 }
 function wideTrans(head,ex,names){
   const out=[];
@@ -149,123 +169,103 @@ function wideTrans(head,ex,names){
     if(hits.length>=2&&hits[0].n!==hits[1].n) out.push({col:i,from:hits[0].n,to:hits[1].n}); });
   return out;
 }
-function guessCod(si){
-  const {H}=sheet(si), age=Math.max(0,findCol(H,RE.age)), year=findCol(H,RE.year,[age]), sex=findCol(H,RE.sex,[age,year]);
-  const sk=MAP&&MAP.sheet===si?[MAP.age,MAP.year,MAP.mf,MAP.mm,MAP.ff,MAP.fm]:[];
-  const causes=H.map((_,i)=>i).filter(i=>![age,year,sex,...sk].includes(i)&&!RE.mort.test(H[i])&&!RE.fert.test(H[i]));
-  return {sheet:si,age,year,sex,causes};
+
+// ---------------- the data card ----------------
+function renderNeeds(){
+  const defs=slotDefs(), model=isMS()?`چندحالته، ${two()?"دوجنسی":"یک‌جنسی"}، ${tv()?"متغیر در زمان":"ثابت در زمان"}`:`${two()?"دوجنسی":"یک‌جنسی"}، ${tv()?"متغیر در زمان":"ثابت در زمان"}${codOn()?"، با علت مرگ":""}`;
+  $("needs").innerHTML=`<p><b>مدل شما: ${model}.</b> این مدل به این داده‌ها نیاز دارد:</p><ol>`
+    +(isMS()?`<li><b>نام وضع‌ها</b> (پایین همین کادر می‌نویسید)</li>`:"")
+    +defs.map(d=>`<li><b>${d.t}:</b> ${d.need}</li>`).join("")+`</ol><p class="small mut">همه را می‌توانید در یک فایل با چند برگه (Sheet) بدهید یا در چند فایل جدا. اکسل، CSV یا خروجی اکسل از اکسس قبول است.</p>`;
 }
-function guessUnits(rows,mi,fi,H){
-  const h=H[mi]||""; $("mType").value=/(^q|qx|death|مرگ|فوت)/.test(h)?"qx":/(^l|lx|بازمان)/.test(h)?"lx":"px";
-  let t=0, yrs=new Set(); for(const r of rows){const v=num(r[fi]); if(!isNaN(v)) t+=v;}
-  const y=MAP&&MAP.year>=0?MAP.year:-1; if(y>=0) for(const r of rows) yrs.add(r[y]);
-  $("fUnit").value=/هزار|1000/.test(H[fi]||"")||t/Math.max(1,yrs.size)>40?"1000":"1";
+function renderStatesBox(){
+  if(!isMS()){ $("statesBox").innerHTML=""; return; }
+  const N=STATES.names;
+  $("statesBox").innerHTML=`<div class="slot"><div class="shead"><b>نام وضع‌ها</b><span class="badge ${N.length>=2&&N.every(n=>n.trim())?"ok":"no"}">${N.length>=2&&N.every(n=>n.trim())?"✓":"✗"}</span></div>
+    <p class="small mut" style="margin:0 0 6px">وضع‌ها را به همان ترتیبی که در داده‌تان هست بنویسید. نوزادان در وضعی به دنیا می‌آیند که «نوزاد» دارد.</p>
+    <div class="presets" style="margin:4px 0 8px"><button type="button" data-sp="marital">وضع زناشویی (۴ وضع)</button><button type="button" data-sp="parity">تعداد فرزند (۰ تا ۵+)</button></div>
+    ${N.map((n,i)=>`<div class="strow"><span class="code">${fa(i+1)}</span><input type="text" data-st="${i}" value="${esc(n)}" aria-label="نام وضع ${i+1}"><label class="nb"><input type="radio" name="nbs" data-nbs="${i}" ${STATES.newborn===i?"checked":""}> نوزاد</label><button type="button" class="del" data-stdel="${i}" aria-label="حذف وضع">×</button></div>`).join("")}
+    <button type="button" class="btn ghost" data-stadd="1" style="min-height:38px;margin-top:4px">افزودن وضع</button>
+    <label class="chk"><input type="checkbox" data-stpar="1" ${STATES.parity?"checked":""}> وضع‌ها «تعداد فرزند» هستند (مادرِ بدون فرزند حذف شود)</label></div>`;
+}
+let SLOTSTAT={};
+function renderSlots(){
+  const defs=slotDefs(), fopts=v=>`<option value="-1" ${v<0?"selected":""}>— هنوز فایلی انتخاب نشده —</option>`+FILES.map((F,i)=>`<option value="${i}" ${+v===i?"selected":""}>${esc(F.name)}</option>`).join("");
+  const N=STATES.names;
+  $("slots").innerHTML=defs.map(d=>{ const S=slot(d.k), st=SLOTSTAT[d.k]||{};
+    let h=`<div class="slot" data-slot="${d.k}"><div class="shead"><b>${d.t}</b><span class="badge ${st.ok?"ok":"no"}">${st.ok?"✓ آماده":"✗ کامل نیست"}</span></div><p class="small mut" style="margin:0 0 6px">${d.need}</p>
+      <div class="frow"><select data-f="file" aria-label="فایل ${d.t}">${fopts(S.file)}</select><label class="btn ghost upl">بارگذاری فایل<input type="file" data-up="${d.k}" accept=".xlsx,.xls,.csv,.txt,.ods" hidden></label></div>`;
+    if(S.file>=0&&FILES[S.file]){ const f=S.file, sh=FILES[f].wb.SheetNames, sOpts=(v,none)=>(none?`<option value="-1" ${v<0?"selected":""}>${none}</option>`:"")+sh.map((n,i)=>`<option value="${i}" ${+v===i?"selected":""}>${esc(n)}</option>`).join("");
+      const S1=sheet(f,S.sheet), cOpts=(v,none)=>(none?`<option value="-1" ${v<0?"selected":""}>${esc(none)}</option>`:"")+S1.head.map((n,i)=>`<option value="${i}" ${+v===i?"selected":""}>${esc(n)}</option>`).join("");
+      const q=(key,label,opts)=>`<label class="f">${label}<select data-f="${key}">${opts}</select></label>`;
+      const fmtSel=opts=>q("fmt","داده‌تان چه شکلی است؟",opts.map(([v,l])=>`<option value="${v}" ${S.fmt===v?"selected":""}>${l}</option>`).join(""));
+      if(sh.length>1) h+=q("sheet","کدام برگه (Sheet)؟",sOpts(S.sheet));
+      if(!isMS()&&(d.k==="mort"||d.k==="fert")){
+        const who=d.k==="mort"?"مرگ‌ومیر":"باروری";
+        h+=fmtSel([["rows","هر ردیف یک سن است (ستون‌ها: سن، نرخ‌ها"+(tv()?"، سال":"")+")"],["years","ستون‌ها سال‌ها هستند (هر برگه یک نرخ)"]]);
+        if(S.fmt==="years"){ h+=q("age","ستون سن",cOpts(S.age)); if(two()) h+=q("sheetM",`برگه‌ی ${who} مردان`,sOpts(S.sheetM,"ندارم؛ مثل زنان")); }
+        else { if(tv()||S.year>=0) h+=q("year","ستون سال",cOpts(S.year,"ندارد؛ فقط یک سال")); h+=q("age","ستون سن",cOpts(S.age))+q("f",`ستون ${who} ${two()?"زنان":""}`,cOpts(S.f,"انتخاب کنید")); if(two()) h+=q("m",`ستون ${who} مردان`,cOpts(S.m,"ندارم؛ مثل زنان")); }
+        if(d.k==="mort") h+=q("mtype","این عددها چیست؟",[["qx","احتمال مرگ (qx)"],["px","احتمال بقا (px)"],["lx","بازماندگان جدول عمر (lx)"]].map(([v,l])=>`<option value="${v}" ${S.mtype===v?"selected":""}>${l}</option>`).join(""));
+        else h+=q("unit","واحد",[["1","به ازای هر نفر (مثلاً 0.085)"],["1000","به ازای هزار نفر (مثلاً 85)"]].map(([v,l])=>`<option value="${v}" ${+S.unit===+v?"selected":""}>${l}</option>`).join(""));
+      } else if(d.k==="cod"){
+        h+=q("age","ستون سن",cOpts(S.age))+q("year","ستون سال",cOpts(S.year,"ندارد"))+q("sexc","ستون جنس",cOpts(S.sexc,"ندارد"));
+        h+=`<p class="small" style="margin:8px 0 2px"><b>کدام ستون‌ها علت مرگ‌اند؟</b></p><div class="chks">`+S1.head.map((n,i)=>`<label class="chk"><input type="checkbox" data-cause="${i}" ${S.causes.includes(i)?"checked":""}> ${esc(n)}</label>`).join("")+`</div>`;
+      } else if(d.k==="mort"||d.k==="fert"){
+        const who=d.k==="mort"?"مرگ‌ومیر":"باروری";
+        h+=fmtSel([["wide","برای هر وضع یک ستون جدا"],["long","یک ستون «وضع» دارد (هر ردیف یک سن و یک وضع)"]]);
+        h+=q("age","ستون سن",cOpts(S.age))+(tv()||S.year>=0?q("year","ستون سال",cOpts(S.year,"ندارد؛ فقط یک سال")):"")+(two()||S.sexc>=0?q("sexc","ستون جنس",cOpts(S.sexc,"ندارد؛ زن و مرد یکسان")):"");
+        if(S.fmt==="wide") h+=`<p class="small" style="margin:8px 0 2px"><b>ستون ${who} هر وضع:</b></p>`+N.map((n,j)=>q("col:"+j,esc(n),cOpts((S.cols||[])[j]??-1,d.k==="fert"?"ندارد (صفر)":"انتخاب کنید"))).join("");
+        else { h+=q("scol","ستون وضع",cOpts(S.scol))+q("vcol",`ستون ${who}`,cOpts(S.vcol,"انتخاب کنید"));
+          const codes=S.scol>=0?codesOf(f,S.sheet,S.scol):[];
+          h+=`<p class="small" style="margin:8px 0 2px"><b>هر مقدارِ ستون وضع کدام وضع است؟</b></p>`+codes.map(c=>`<label class="f">«${esc(c)}» یعنی<select data-code="${esc(c)}">${`<option value="-1">نادیده بگیر</option>`+N.map((n,j)=>`<option value="${j}" ${S.codes&&S.codes[c]===j?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`).join(""); }
+        if(d.k==="mort") h+=q("mtype","این عددها چیست؟",[["qx","احتمال مرگ (qx)"],["px","احتمال بقا (px)"]].map(([v,l])=>`<option value="${v}" ${S.mtype===v?"selected":""}>${l}</option>`).join(""));
+        else h+=q("unit","واحد",[["1","به ازای هر نفر"],["1000","به ازای هزار نفر"]].map(([v,l])=>`<option value="${v}" ${+S.unit===+v?"selected":""}>${l}</option>`).join(""));
+      } else if(d.k==="trans"){
+        h+=fmtSel([["wide","برای هر گذار یک ستون جدا (مثلاً «مجرد به متأهل»)"],["long","ستون‌های «از وضع» و «به وضع» و «احتمال» دارد"]]);
+        h+=q("age","ستون سن",cOpts(S.age))+(tv()||S.year>=0?q("year","ستون سال",cOpts(S.year,"ندارد؛ برای همه‌ی سال‌ها یکسان")):"")+(two()||S.sexc>=0?q("sexc","ستون جنس",cOpts(S.sexc,"ندارد؛ زن و مرد یکسان")):"");
+        const stO=v=>N.map((n,j)=>`<option value="${j}" ${+v===j?"selected":""}>${esc(n)}</option>`).join("");
+        if(S.fmt==="wide"){ h+=`<p class="small" style="margin:8px 0 2px"><b>هر گذار:</b> ستونش، و از کدام وضع به کدام وضع.</p>`+(S.trans||[]).map((t,i)=>`<div class="wrow"><select data-tr="${i}" data-g="col" aria-label="ستون گذار">${cOpts(t.col)}</select><button type="button" class="del" data-trdel="${i}" aria-label="حذف گذار">×</button><label class="f">از<select data-tr="${i}" data-g="from">${stO(t.from)}</select></label><label class="f">به<select data-tr="${i}" data-g="to">${stO(t.to)}</select></label></div>`).join("")+`<button type="button" class="btn ghost" data-tradd="1" style="min-height:38px;margin-top:4px">افزودن گذار</button>`; }
+        else { h+=q("fcol","ستون «از وضع»",cOpts(S.fcol,"انتخاب کنید"))+q("tcol","ستون «به وضع»",cOpts(S.tcol,"انتخاب کنید"))+q("pcol","ستون احتمال",cOpts(S.pcol,"انتخاب کنید"));
+          const codes=[...new Set([...(S.fcol>=0?codesOf(f,S.sheet,S.fcol):[]),...(S.tcol>=0?codesOf(f,S.sheet,S.tcol):[])])];
+          h+=`<p class="small" style="margin:8px 0 2px"><b>هر مقدار کدام وضع است؟</b></p>`+codes.map(c=>`<label class="f">«${esc(c)}» یعنی<select data-code="${esc(c)}">${`<option value="-1">نادیده بگیر</option>`+N.map((n,j)=>`<option value="${j}" ${S.codes&&S.codes[c]===j?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`).join(""); }
+      }
+    }
+    if(st.msg) h+=`<p class="smsg ${st.ok?"ok":"err"}">${esc(st.msg)}</p>`;
+    return h+`</div>`; }).join("");
+}
+function renderChecklist(){
+  const defs=slotDefs(), items=[];
+  if(isMS()){ const N=STATES.names, ok=N.length>=2&&N.every(n=>n.trim())&&new Set(N.map(n=>n.trim())).size===N.length; items.push([ok,"نام وضع‌ها"]); }
+  for(const d of defs){ const st=SLOTSTAT[d.k]||{}; items.push([!!st.ok,d.t]); }
+  const all=items.every(i=>i[0]);
+  $("checklist").innerHTML=`<p style="margin:0 0 4px"><b>${all?"همه‌ی داده‌ها آماده است؛ نتیجه‌ها با داده‌ی شماست.":hasFiles()?"هنوز کامل نیست؛ تا کامل شود نتیجه‌ها با داده‌ی نمونه نشان داده می‌شود.":"هنوز داده‌ای نداده‌اید؛ نتیجه‌ها با داده‌ی نمونه است."}</b></p>`+items.map(([ok,t])=>`<span class="ci ${ok?"ok":"no"}">${ok?"✓":"✗"} ${t}</span>`).join("");
 }
 
-// ---------------- mapping UI ----------------
-function renderMap(){
-  if(!wb){ $("mapCard").hidden=true; return; } $("mapCard").hidden=false;
-  const shOpts=(v,none)=>(none?`<option value="-1" ${v<0?"selected":""}>ندارم؛ مثل زنان در نظر بگیر</option>`:"")+wb.SheetNames.map((n,i)=>`<option value="${i}" ${+v===i?"selected":""}>${esc(n)}</option>`).join("");
-  const colOpts=(si,v,none)=>(none?`<option value="-1" ${v<0?"selected":""}>${esc(none)}</option>`:"")+sheet(si).head.map((h,i)=>`<option value="${i}" ${+v===i?"selected":""}>${esc(h)}</option>`).join("");
-  const sel=(key,label,opts)=>`<label class="f" for="mp_${key.replace(/\./g,"_")}">${label}</label><select id="mp_${key.replace(/\./g,"_")}" data-m="${key}">${opts}</select>`;
-  let h="";
-  if(isMS()){
-    h+=sel("fmt","شکل داده",[["long","بلند: یک ستون «وضع» دارد (هر ردیف یک سن و یک وضع)"],["wide","پهن: برای هر وضع ستون جدا (هر ردیف یک سن)"]].map(([v,l])=>`<option value="${v}" ${MAP.fmt===v?"selected":""}>${l}</option>`).join(""));
-    if(MAP.fmt!=="wide"){
-      h+=`<div class="sub"><h4>نرخ‌ها به تفکیک سن و وضع</h4>`+sel("A","برگه",shOpts(MAP.A))+sel("year","ستون سال",colOpts(MAP.A,MAP.year,"ندارد؛ فقط یک سال"))+sel("sex","ستون جنس",colOpts(MAP.A,MAP.sex,"ندارد؛ برای زن و مرد یکسان"))+sel("age","ستون سن",colOpts(MAP.A,MAP.age))+sel("state","ستون وضع",colOpts(MAP.A,MAP.state))+sel("mort","ستون مرگ‌ومیر یا بقا",colOpts(MAP.A,MAP.mort))+sel("fert","ستون باروری",colOpts(MAP.A,MAP.fert))+`</div>`;
-      const codes=msCodes();
-      h+=`<div class="sub"><h4>وضع‌هایی که در ستون «وضع» پیدا شد</h4><p class="small mut" style="margin:2px 0 6px">برای هر مقدارِ داده یک اسم بگذارید (مثلاً ۲ → متأهل) و مشخص کنید نوزادان در کدام وضع به دنیا می‌آیند.</p>`
-        +codes.map(c=>`<div class="strow"><span class="code" title="مقدار در داده">${esc(c)}</span><span class="arrow">←</span><input type="text" data-name="${esc(c)}" value="${esc(dispName(c))}" aria-label="اسم وضع ${esc(c)}"><label class="nb"><input type="radio" name="nb" data-nb="${esc(c)}" ${dispName(c)===MAP.newborn?"checked":""}> نوزاد</label></div>`).join("")+`</div>`;
-      h+=`<div class="sub"><h4>احتمال گذار بین وضع‌ها (به شرط زنده ماندن)</h4>`+sel("B","برگه",shOpts(MAP.B))+sel("byear","ستون سال",colOpts(MAP.B,MAP.byear,"ندارد؛ برای همه‌ی سال‌ها یکسان"))+sel("bsex","ستون جنس",colOpts(MAP.B,MAP.bsex,"ندارد؛ برای زن و مرد یکسان"))+sel("bage","ستون سن",colOpts(MAP.B,MAP.bage))+sel("from","ستون «از وضع»",colOpts(MAP.B,MAP.from))+sel("to","ستون «به وضع»",colOpts(MAP.B,MAP.to))+sel("prob","ستون احتمال",colOpts(MAP.B,MAP.prob))+`</div>`;
-    } else {
-      const names=MAP.states.map(o=>o.name), stOpts=v=>names.map(n=>`<option ${n===v?"selected":""}>${esc(n)}</option>`).join("");
-      h+=`<div class="sub"><h4>نرخ‌ها: برای هر وضع یک ستون</h4>`+sel("A","برگه",shOpts(MAP.A))+sel("year","ستون سال",colOpts(MAP.A,MAP.year,"ندارد؛ فقط یک سال"))+sel("sex","ستون جنس",colOpts(MAP.A,MAP.sex,"ندارد؛ برای زن و مرد یکسان"))+sel("age","ستون سن",colOpts(MAP.A,MAP.age))
-        +`<p class="small mut" style="margin:10px 0 6px">هر وضع: اسم، ستون مرگ‌ومیرش و ستون باروری‌اش. نوزادان در وضعی که «نوزاد» دارد به دنیا می‌آیند.</p>`
-        +MAP.states.map((o,i)=>`<div class="wrow"><input type="text" data-ws="${i}" data-f="name" value="${esc(o.name)}" aria-label="اسم وضع" placeholder="اسم وضع"><button type="button" class="del" data-wsdel="${i}" aria-label="حذف وضع">×</button>
-          <select data-ws="${i}" data-f="mort" aria-label="ستون مرگ‌ومیر">${colOpts(MAP.A,o.mort,"ستون مرگ‌ومیر را انتخاب کنید")}</select><select data-ws="${i}" data-f="fert" aria-label="ستون باروری">${colOpts(MAP.A,o.fert,"باروری ندارد (صفر)")}</select>
-          <label class="nb"><input type="radio" name="nb" data-nbw="${i}" ${o.name===MAP.newborn?"checked":""}> نوزاد</label></div>`).join("")
-        +`<button type="button" class="btn ghost" data-act="addState" style="min-height:38px;margin-top:4px">افزودن وضع</button></div>`;
-      h+=`<div class="sub"><h4>گذارها: برای هر گذار یک ستون</h4>`+sel("B","برگه",shOpts(MAP.B))+sel("byear","ستون سال",colOpts(MAP.B,MAP.byear,"ندارد؛ برای همه‌ی سال‌ها یکسان"))+sel("bsex","ستون جنس",colOpts(MAP.B,MAP.bsex,"ندارد؛ برای زن و مرد یکسان"))+sel("bage","ستون سن",colOpts(MAP.B,MAP.bage))
-        +`<p class="small mut" style="margin:10px 0 6px">هر گذار: ستون احتمال، و این‌که از کدام وضع به کدام وضع است.</p>`
-        +MAP.trans.map((o,i)=>`<div class="wrow"><select data-wt="${i}" data-f="col" aria-label="ستون احتمال گذار">${colOpts(MAP.B,o.col)}</select><button type="button" class="del" data-wtdel="${i}" aria-label="حذف گذار">×</button>
-          <select data-wt="${i}" data-f="from" aria-label="از وضع">${stOpts(o.from)}</select><select data-wt="${i}" data-f="to" aria-label="به وضع">${stOpts(o.to)}</select><span class="small mut">از ← به</span></div>`).join("")
-        +`<button type="button" class="btn ghost" data-act="addTrans" style="min-height:38px;margin-top:4px">افزودن گذار</button></div>`;
-    }
-    h+=`<div class="sub"><label class="chk"><input type="checkbox" data-m="parity" ${MAP.parity?"checked":""}> وضع‌ها «تعداد فرزند» هستند (مادرِ بدون فرزند حذف شود)</label></div>`;
-  } else {
-    h+=sel("fmt","شکل داده",[["single","یک سال (هر ستون یک نرخ)"],["long","چند سال، بلند (ستون سال دارد)"],["wide","چند سال، پهن (هر برگه یک نرخ؛ ستون‌ها سال)"]].map(([v,l])=>`<option value="${v}" ${MAP.fmt===v?"selected":""}>${l}</option>`).join(""));
-    if(MAP.fmt==="wide"){
-      h+=sel("W.mf",two()?"برگه‌ی مرگ‌ومیر یا بقای زنان":"برگه‌ی مرگ‌ومیر یا بقا",shOpts(MAP.W.mf))+(two()?sel("W.mm","برگه‌ی مرگ‌ومیر مردان",shOpts(MAP.W.mm,1)):"")+sel("W.ff",two()?"برگه‌ی باروری زنان":"برگه‌ی باروری",shOpts(MAP.W.ff))+(two()?sel("W.fm","برگه‌ی باروری مردان",shOpts(MAP.W.fm,1)):"");
-    } else {
-      h+=sel("sheet","برگه",shOpts(MAP.sheet))+(MAP.fmt==="long"?sel("year","ستون سال",colOpts(MAP.sheet,MAP.year)):"")+sel("age","ستون سن",colOpts(MAP.sheet,MAP.age))
-        +sel("mf",two()?"ستون مرگ‌ومیر یا بقای زنان":"ستون مرگ‌ومیر یا بقا",colOpts(MAP.sheet,MAP.mf))+(two()?sel("mm","ستون مرگ‌ومیر مردان",colOpts(MAP.sheet,MAP.mm,"ندارم؛ مثل زنان در نظر بگیر")):"")
-        +sel("ff",two()?"ستون باروری زنان":"ستون نرخ باروری ویژه‌ی سنی",colOpts(MAP.sheet,MAP.ff))+(two()?sel("fm","ستون باروری مردان",colOpts(MAP.sheet,MAP.fm,"ندارم؛ مثل زنان در نظر بگیر")):"");
-    }
-    if(codOn()){ const C=MAP.cod;
-      h+=`<div class="sub"><h4>علت مرگ</h4>`+sel("cod.sheet","برگه",shOpts(C.sheet))+sel("cod.age","ستون سن",colOpts(C.sheet,C.age))+sel("cod.year","ستون سال",colOpts(C.sheet,C.year,"ندارد؛ برای همه‌ی سال‌ها یکسان"))+sel("cod.sex","ستون جنس",colOpts(C.sheet,C.sex,"ندارد؛ برای زن و مرد یکسان"))
-        +`<p class="small" style="margin:10px 0 2px"><b>ستون‌های علت مرگ</b> (هر ستون یک علت):</p><div class="chks">`+sheet(C.sheet).head.map((hh,i)=>`<label class="chk"><input type="checkbox" data-cause="${i}" ${C.causes.includes(i)?"checked":""}> ${esc(hh)}</label>`).join("")+`</div></div>`;
-    }
-  }
-  $("mapBody").innerHTML=h;
+// ---------------- reading each dataset ----------------
+const maxAgeV = () => Math.max(50,Math.min(120,+$("maxAge").value||100));
+function parseSimpleRates(k){ // -> Map "year|sex" -> Map(age -> value)
+  const S=slot(k); if(S.file<0||!FILES[S.file]) DE("فایلی انتخاب نشده است.");
+  const out=new Map(), put=(y,sx,x,v)=>{ if(isNaN(x)||isNaN(v)) return; const key=y+"|"+sx; if(!out.has(key)) out.set(key,new Map()); out.get(key).set(x,v); };
+  if(S.fmt==="years"){ for(const [si,sx] of [[S.sheet,"f"],...(two()&&S.sheetM>=0?[[S.sheetM,"m"]]:[])]){ const T=sheet(S.file,si);
+      T.head.forEach((h,j)=>{ if(!isYearHead(h)) return; const y=num(h); for(const r of T.rows) put(y,sx,ageNum(r[S.age]),num(r[j])); }); } }
+  else { if(S.f<0) DE("ستون "+(k==="mort"?"مرگ‌ومیر":"باروری")+" را انتخاب کنید."); const T=sheet(S.file,S.sheet);
+    for(const r of T.rows){ const y=S.year>=0?num(r[S.year]):0, x=ageNum(r[S.age]); if(isNaN(y)) continue; put(y,"f",x,num(r[S.f])); if(two()&&S.m>=0) put(y,"m",x,num(r[S.m])); } }
+  if(!out.size) DE("در این برگه عددی پیدا نشد؛ ستون‌ها را بررسی کنید.");
+  return out;
 }
-$("mapBody").addEventListener("click",e=>{
-  const b=e.target.closest("button"); if(!b||!MAP) return;
-  if(b.dataset.act==="addState"){ MAP.states.push({name:"وضع "+(MAP.states.length+1),mort:-1,fert:-1}); }
-  else if(b.dataset.act==="addTrans"){ const n=MAP.states.map(o=>o.name); MAP.trans.push({col:0,from:n[0]??"",to:n[1]??n[0]??""}); }
-  else if(b.dataset.wsdel!=null){ const o=MAP.states.splice(+b.dataset.wsdel,1)[0]; MAP.trans=MAP.trans.filter(q=>q.from!==o.name&&q.to!==o.name); }
-  else if(b.dataset.wtdel!=null){ MAP.trans.splice(+b.dataset.wtdel,1); }
-  else return;
-  renderMap(); build();
-});
-function guessMSFmt(v,A,B){
-  const a=sheet(A).H, b=sheet(B).H;
-  if(v==="wide"){ const ag=Math.max(0,findCol(a,RE.age)), yr=findCol(a,RE.year,[ag]), sx=findCol(a,RE.sex,[ag,yr]), states=wideStates(sheet(A).head,[ag,yr,sx]);
-    const bag=Math.max(0,findCol(b,RE.age)), byr=findCol(b,RE.year,[bag]), bsx=findCol(b,RE.sex,[bag,byr]), used=B===A?states.flatMap(o=>[o.mort,o.fert]):[];
-    Object.assign(MAP,{fmt:"wide",age:ag,year:yr,sex:sx,states,bage:bag,byear:byr,bsex:bsx,trans:wideTrans(sheet(B).head,[bag,byr,bsx,...used],states.map(o=>o.name)),newborn:null}); }
-  else { const ag=Math.max(0,findCol(a,RE.age)), st=Math.max(0,stateCol(a,[ag])), yr=findCol(a,RE.year,[ag,st]), sx=findCol(a,RE.sex,[ag,st,yr]), mo=findCol(a,RE.mort,[ag,st,yr,sx]), fe=findCol(a,RE.fert,[ag,st,yr,sx,mo]);
-    const bag=Math.max(0,findCol(b,RE.age)), fr=Math.max(0,findCol(b,RE.from,[bag])), to=Math.max(0,findCol(b,RE.to,[bag,fr])), pr=findCol(b,RE.prob,[bag,fr,to]);
-    Object.assign(MAP,{fmt:"long",names:{},age:ag,state:st,year:yr,sex:sx,mort:mo<0?0:mo,fert:fe<0?0:fe,bage:bag,from:fr,to,prob:pr<0?0:pr,byear:findCol(b,RE.year,[bag,fr,to]),bsex:findCol(b,RE.sex,[bag,fr,to]),newborn:null}); }
-}
-$("mapBody").addEventListener("change",e=>{
-  const t=e.target;
-  if(t.dataset.cause!=null){ const i=+t.dataset.cause, C=MAP.cod; C.causes=t.checked?[...new Set([...C.causes,i])].sort((a,b)=>a-b):C.causes.filter(x=>x!==i); build(); return; }
-  if(t.dataset.name!=null){ const c=t.dataset.name, old=dispName(c), v=t.value.trim()||c; MAP.names[c]=v; if(MAP.newborn===old) MAP.newborn=v; renderMap(); build(); return; }
-  if(t.dataset.nb!=null){ MAP.newborn=dispName(t.dataset.nb); build(); return; }
-  if(t.dataset.nbw!=null){ MAP.newborn=MAP.states[+t.dataset.nbw].name; build(); return; }
-  if(t.dataset.ws!=null){ const o=MAP.states[+t.dataset.ws], f=t.dataset.f;
-    if(f==="name"){ const old=o.name, v=t.value.trim(); o.name=v; MAP.trans.forEach(q=>{ if(q.from===old) q.from=v; if(q.to===old) q.to=v; }); if(MAP.newborn===old) MAP.newborn=v; }
-    else o[f]=+t.value; renderMap(); build(); return; }
-  if(t.dataset.wt!=null){ const o=MAP.trans[+t.dataset.wt], f=t.dataset.f; o[f]=f==="col"?+t.value:t.value; build(); return; }
-  const k=t.dataset.m; if(!k) return;
-  const v=t.type==="checkbox"?t.checked:(k==="fmt"||k==="newborn"?t.value:+t.value);
-  if(k.includes(".")){ const [a,b]=k.split("."); MAP[a][b]=v; if(k==="cod.sheet") MAP.cod=guessCod(v); }
-  else { MAP[k]=v;
-    if(k==="sheet"){ Object.assign(MAP,guessSimpleCols(v)); }
-    if(!isMS()&&k==="fmt"&&v==="long"&&MAP.year<0){ MAP.year=Math.max(0,findCol(sheet(MAP.sheet).H,RE.year)); }
-    if((k==="A"||k==="B")&&MAP.fmt==="wide"){ guessMSFmt("wide",MAP.A,MAP.B); }
-    else if(k==="A"){ const a=sheet(v).H; MAP.age=Math.max(0,findCol(a,RE.age)); MAP.state=Math.max(0,stateCol(a)); MAP.year=findCol(a,RE.year); MAP.sex=findCol(a,RE.sex); MAP.newborn=null; }
-    else if(k==="B"){ const b=sheet(v).H; MAP.bage=Math.max(0,findCol(b,RE.age)); MAP.from=Math.max(0,findCol(b,RE.from)); MAP.to=Math.max(0,findCol(b,RE.to)); MAP.byear=findCol(b,RE.year); MAP.bsex=findCol(b,RE.sex); }
-    if(k==="state"){ MAP.newborn=null; MAP.names={}; }
-    if(k==="fmt"&&isMS()){ const keepA=MAP.A, keepB=MAP.B; guessMSFmt(v,keepA,keepB); }
-  }
-  renderMap(); build();
-});
-
-// ---------------- building data from the file ----------------
-const DE = s => { throw new Error(s); };
-function yearFromRec(rec, label){
-  const mt=$("mType").value, fu=+$("fUnit").value, maxA=Math.max(50,Math.min(120,+$("maxAge").value||100));
+const yearsOf = M => [...new Set([...M.keys()].map(k=>+k.split("|")[0]))].sort((a,b)=>a-b);
+const nearest = (ys,y) => ys.reduce((b,v)=>Math.abs(v-y)<Math.abs(b-y)?v:b,ys[0]);
+function yearFromRec(rec,label,mt,fu){
+  const maxA=maxAgeV();
   rec=rec.filter(r=>!isNaN(r.x)).sort((a,b)=>a.x-b.x);
-  if(rec.length<3) DE(`${label}ستون سن عدد معتبری ندارد. ستون درست را انتخاب کنید.`);
+  if(rec.length<3) DE(`${label}ستون سن عدد معتبری ندارد.`);
   for(const r of rec){ if(isNaN(r.mm)) r.mm=r.mf; r.ff=isNaN(r.ff)?0:r.ff/fu; r.fm=isNaN(r.fm)?r.ff:r.fm/fu; }
   for(const s of ["mf","mm"]){
-    const ps="p"+s[1], bad=rec.find(r=>isNaN(r[s])); if(bad) DE(`${label}مقدار مرگ‌ومیر ${s==="mm"?"مردان ":""}در سن ${bad.x} خالی یا نامعتبر است.`);
+    const ps="p"+s[1], bad=rec.find(r=>isNaN(r[s])); if(bad) DE(`${label}مرگ‌ومیر ${s==="mm"?"مردان ":""}در سن ${bad.x} خالی است.`);
     if(mt==="qx") rec.forEach(r=>r[ps]=1-r[s]); else if(mt==="lx") rec.forEach((r,i)=>r[ps]=i<rec.length-1&&r[s]>0?rec[i+1][s]/r[s]:0); else rec.forEach(r=>r[ps]=r[s]);
-    const yg=rec.filter(r=>r.x<40); if(yg.length&&sum(yg.map(r=>r[ps]))/yg.length<0.5) DE(`${label}احتمال بقای سنین جوان خیلی کم درآمد؛ احتمالاً ستون مرگ‌ومیر «احتمال مرگ (qx)» است. در «پیش‌فرض‌ها» نوع ستون را عوض کنید.`);
-    const b2=rec.find(r=>r[ps]<0||r[ps]>1); if(b2) DE(`${label}احتمال بقای سن ${b2.x} بیرون از بازه‌ی صفر تا یک است. نوع ستون مرگ‌ومیر را بررسی کنید.`);
+    const yg=rec.filter(r=>r.x<40); if(yg.length&&sum(yg.map(r=>r[ps]))/yg.length<0.5) DE(`${label}احتمال بقای سنین جوان خیلی کم درآمد؛ «این عددها چیست؟» را روی «احتمال مرگ (qx)» بگذارید.`);
+    const b2=rec.find(r=>r[ps]<0||r[ps]>1); if(b2) DE(`${label}عدد سن ${b2.x} بیرون از صفر و یک است؛ «این عددها چیست؟» را بررسی کنید.`);
   }
-  const steps=rec.slice(1).map((r,i)=>r.x-rec[i].x), at=$("ageType").value;
-  const grouped=at==="grouped"||(at==="auto"&&steps.some(s=>s>1));
+  const steps=rec.slice(1).map((r,i)=>r.x-rec[i].x), at=$("ageType").value, grouped=at==="grouped"||(at==="auto"&&steps.some(s=>s>1));
   if(rec[0].x!==0) DE(`${label}سن (یا گروه سنی) اول باید صفر باشد.`);
   if(!grouped&&steps.some(s=>s!==1)) DE(`${label}سن‌ها باید یکی‌یکی جلو بروند.`);
   const B={pf:[],pm:[],ff:[],fm:[],grouped};
@@ -274,22 +274,6 @@ function yearFromRec(rec, label){
   for(const k of ["pf","pm","ff","fm"]) if(B[k].length>maxA+1) B[k]=B[k].slice(0,maxA+1);
   return B;
 }
-function buildSimple(){
-  const per=new Map(), add=(y,x,k,v)=>{ if(!per.has(y)) per.set(y,new Map()); const m=per.get(y); if(!m.has(x)) m.set(x,{x,mf:NaN,mm:NaN,ff:NaN,fm:NaN}); m.get(x)[k]=v; };
-  if(MAP.fmt==="wide"){
-    for(const k of ["mf","mm","ff","fm"]){ const si=MAP.W[k]; if(si<0) continue; const S=sheet(si);
-      S.head.forEach((h,j)=>{ if(j===0||!isYearHead(h)) return; const y=num(h); for(const r of S.rows){ const x=ageNum(r[0]); if(!isNaN(x)) add(y,x,k,num(r[j])); } }); }
-  } else { const S=sheet(MAP.sheet), c=MAP;
-    for(const r of S.rows){ const y=MAP.fmt==="long"?num(r[c.year]):0, x=ageNum(r[c.age]); if(isNaN(x)||isNaN(y)) continue;
-      add(y,x,"mf",num(r[c.mf])); add(y,x,"ff",num(r[c.ff])); if(two()){ if(c.mm>=0) add(y,x,"mm",num(r[c.mm])); if(c.fm>=0) add(y,x,"fm",num(r[c.fm])); } } }
-  let years=[...per.keys()].sort((a,b)=>a-b); if(!years.length) DE("داده‌ای پیدا نشد. برگه و ستون‌ها را بررسی کنید.");
-  const Y=years.map(y=>yearFromRec([...per.get(y).values()], years.length>1?`سال ${y}: `:""));
-  const n=Y[0].pf.length; if(Y.some(b=>b.pf.length!==n)) DE("تعداد سن‌ها در همه‌ی سال‌ها باید یکی باشد.");
-  let D={years:MAP.fmt==="single"?[null]:years, pf:Y.map(b=>b.pf), pm:Y.map(b=>b.pm), ff:Y.map(b=>b.ff), fm:Y.map(b=>b.fm), grouped:Y[0].grouped, interp:false};
-  if(MAP.fmt!=="single"&&years.length>1&&years.slice(1).some((y,i)=>y-years[i]!==1)) D=interpYears(D);
-  if(codOn()) D.H=buildCOD(D, n);
-  return D;
-}
 function interpYears(D){
   const ys=D.years, out={years:[],pf:[],pm:[],ff:[],fm:[],grouped:D.grouped,interp:true};
   for(let y=ys[0];y<=ys[ys.length-1];y++){ let i=ys.findIndex(v=>v>=y); const j=Math.max(0,i-1);
@@ -297,31 +281,42 @@ function interpYears(D){
     out.years.push(y); for(const k of ["pf","pm","ff","fm"]) out[k].push(D[k][a].map((v,x)=>v*(1-w)+D[k][b][x]*w)); }
   return out;
 }
+function buildSimpleUser(errs){
+  let M=null,F=null;
+  try{ M=parseSimpleRates("mort"); }catch(e){ errs.mort=e.message; }
+  try{ F=parseSimpleRates("fert"); }catch(e){ errs.fert=e.message; }
+  if(!M||!F) return null;
+  const SM=slot("mort"), SF=slot("fert"), my=yearsOf(M), fy=yearsOf(F), single=SM.fmt!=="years"&&SM.year<0;
+  let Y;
+  try{ Y=my.map(y=>{ const fyy=nearest(fy,y), mf=M.get(y+"|f")||M.get(y+"|m"), mm=M.get(y+"|m"), ffm=F.get(fyy+"|f"), fmm=F.get(fyy+"|m");
+      if(!mf) DE(`مرگ‌ومیر زنان${single?"":" سال "+y} پیدا نشد.`); if(!ffm) DE("باروری زنان پیدا نشد.");
+      const rec=[...mf.keys()].map(x=>({x,mf:mf.get(x),mm:mm?mm.get(x)??NaN:NaN,ff:ffm.get(x)??NaN,fm:fmm?fmm.get(x)??NaN:NaN}));
+      return yearFromRec(rec,my.length>1?`سال ${y}: `:"",SM.mtype,+SF.unit||1); }); }
+  catch(e){ errs.mort=e.message; return null; }
+  const n=Y[0].pf.length; if(Y.some(b=>b.pf.length!==n)){ errs.mort="تعداد سن‌ها در همه‌ی سال‌ها باید یکی باشد."; return null; }
+  let D={years:single?[null]:my,pf:Y.map(b=>b.pf),pm:Y.map(b=>b.pm),ff:Y.map(b=>b.ff),fm:Y.map(b=>b.fm),grouped:Y[0].grouped,interp:false,maleSameM:two()&&!yearsOf(M).some(y=>M.has(y+"|m")),maleSameF:two()&&!fy.some(y=>F.has(y+"|m"))};
+  if(!single&&my.length>1&&my.slice(1).some((y,i)=>y-my[i]!==1)) D={...D,...interpYears(D)};
+  if(tv()&&D.years.length<2){ errs.mort="برای مدل متغیر در زمان دست‌کم دو سال داده لازم است؛ ستون سال را مشخص کنید."; return null; }
+  if(codOn()){ try{ D.H=buildCOD(D,n); }catch(e){ errs.cod=e.message; return null; } }
+  return D;
+}
 function buildCOD(D,n){
-  const C=MAP.cod; if(!C||!C.causes.length) DE("برای علت مرگ دست‌کم یک ستون علت انتخاب کنید.");
-  const S=sheet(C.sheet), names=C.causes.map(i=>S.head[i]);
+  const C=slot("cod"); if(C.file<0||!FILES[C.file]) DE("فایلی انتخاب نشده است."); if(!C.causes||!C.causes.length) DE("دست‌کم یک ستون علت مرگ را تیک بزنید.");
+  const S=sheet(C.file,C.sheet), names=C.causes.map(i=>S.head[i]);
   const recs=[]; for(const r of S.rows){ const x=ageNum(r[C.age]); if(isNaN(x)) continue;
-    const y=C.year>=0?num(r[C.year]):null, sx=C.sex>=0?String(r[C.sex]??"").trim().toLowerCase():"";
-    const sex=!sx?"b":/^(f|female|w|woman|women|زن|زنان|2)$/.test(sx)?"f":/^(m|male|man|men|مرد|مردان|1)$/.test(sx)?"m":"b";
-    recs.push({x,y,sex,v:C.causes.map(i=>Math.max(0,num(r[i])||0))}); }
-  if(!recs.length) DE("در برگه‌ی علت مرگ داده‌ای پیدا نشد.");
+    const y=C.year>=0?num(r[C.year]):null, sx=C.sexc>=0?(sexOf(r[C.sexc])||"b"):"b";
+    recs.push({x,y,sex:sx,v:C.causes.map(i=>Math.max(0,num(r[i])||0))}); }
+  if(!recs.length) DE("در این برگه داده‌ای پیدا نشد.");
   const cyears=[...new Set(recs.map(r=>r.y))];
-  const mk=(year,sex)=>{ const yy=year==null||cyears[0]==null?cyears[0]:cyears.reduce((b,v)=>Math.abs(v-year)<Math.abs(b-year)?v:b,cyears[0]);
+  const mk=(year,sex)=>{ const yy=year==null||cyears[0]==null?cyears[0]:nearest(cyears,year);
     let rs=recs.filter(r=>r.y===yy&&(r.sex===sex||r.sex==="b")); if(!rs.length) rs=recs.filter(r=>r.y===yy); rs.sort((a,b)=>a.x-b.x);
     return names.map((_,c)=>Array.from({length:n},(_,i)=>{ let r=rs[0]; for(const q of rs) if(q.x<=i) r=q; return r.v[c]; })); };
   return {names, f:D.years.map(y=>mk(y,"f")), m:D.years.map(y=>mk(y,"m"))};
 }
-const dispName=c=>(MAP&&MAP.names&&MAP.names[c])||c;
-function msCodes(){
-  if(!wb||!MAP||MAP.fmt==="wide") return [];
-  const S=sheet(MAP.A), seen=[]; for(const r of S.rows){ const v=r[MAP.state]; if(v==null||v==="") continue; const t=String(v).trim(); if(!seen.includes(t)) seen.push(t); }
-  return seen;
-}
-const sexOf=v=>{ const t=String(v??"").trim().toLowerCase(); return /^(f|female|females|w|woman|women|زن|زنان|2)$/.test(t)?"f":/^(m|male|males|man|men|مرد|مردان|1)$/.test(t)?"m":null; };
 function expandMS(byAge,T,s,order,label){
   const ages=[...byAge.keys()].sort((a,b)=>a-b); if(ages[0]!==0) DE(`${label}سن اول باید صفر باشد.`);
   for(const x of ages){ const o=byAge.get(x), k=o.q.findIndex(v=>isNaN(v)); if(k>=0) DE(`${label}مرگ‌ومیر وضع «${order[k]}» در سن ${x} نیامده است.`); if(o.q.some(v=>v<0||v>1)) DE(`${label}احتمال مرگ سن ${x} بیرون از صفر و یک است.`); }
-  const steps=ages.slice(1).map((a,i)=>a-ages[i]), grouped=steps.some(v=>v>1), maxA=Math.max(50,Math.min(120,+$("maxAge").value||100)), tks=[...T.keys()].sort((a,b)=>b-a);
+  const steps=ages.slice(1).map((a,i)=>a-ages[i]), grouped=steps.some(v=>v>1), maxA=maxAgeV(), tks=[...T.keys()].sort((a,b)=>b-a);
   const D=[],F=[],U=[];
   ages.forEach((x,ai)=>{ const last=ai===ages.length-1, w=!last?ages[ai+1]-x:(grouped?Math.max(1,maxA+1-x):1), o=byAge.get(x);
     const tk=tks.find(a=>a<=x), tr=tk!=null?T.get(tk):[];
@@ -334,61 +329,107 @@ function expandMS(byAge,T,s,order,label){
     } });
   return {D:D.slice(0,maxA+1),F:F.slice(0,maxA+1),U:U.slice(0,maxA+1),grouped};
 }
-function buildMS(){
-  const wide=MAP.fmt==="wide";
-  let names;
-  if(wide){ names=MAP.states.map(o=>o.name.trim()); if(names.length<2) DE("دست‌کم دو وضع تعریف کنید (در کادر «داده‌ی فایل را معرفی کنید»، «افزودن وضع»)."); if(names.some(n=>!n)) DE("هر وضع باید اسم داشته باشد."); const bad=MAP.states.find(o=>o.mort<0); if(bad) DE(`ستون مرگ‌ومیر وضع «${bad.name}» را انتخاب کنید.`); }
-  else { const codes=msCodes(); if(codes.length<2) DE("در ستون وضع دست‌کم دو وضع لازم است."); names=codes.map(dispName); }
-  const dup=names.find((n,i)=>names.indexOf(n)!==i); if(dup) DE(`اسم وضع «${dup}» دو بار آمده؛ اسم‌ها باید جدا باشند.`);
-  if(!MAP.newborn||!names.includes(MAP.newborn)) MAP.newborn=names.find(v=>/(never|single|مجرد|هرگز|^0$|بدون)/i.test(v))??names[0];
-  const order=[MAP.newborn,...names.filter(v=>v!==MAP.newborn)], s=order.length, idx=new Map(order.map((v,i)=>[v,i]));
-  const mt=$("mType").value, fu=+$("fUnit").value, A=sheet(MAP.A), B=sheet(MAP.B);
-  if(mt==="lx") DE("در مدل چندحالته ستون مرگ‌ومیر باید px یا qx باشد.");
-  const RA=new Map(), TB=new Map();
-  const cell=(key,x)=>{ if(!RA.has(key)) RA.set(key,new Map()); const m=RA.get(key); if(!m.has(x)) m.set(x,{q:new Array(s).fill(NaN),f:new Array(s).fill(0)}); return m.get(x); };
-  const put=(o,j,mv,fv)=>{ o.q[j]=mt==="qx"?mv:1-mv; o.f[j]=isNaN(fv)?0:fv/fu; };
-  for(const r of A.rows){ const x=ageNum(r[MAP.age]), y=MAP.year>=0?num(r[MAP.year]):0, sx=MAP.sex>=0?sexOf(r[MAP.sex]):"b"; if(isNaN(x)||isNaN(y)||!sx) continue;
-    if(wide){ const o=cell(y+"|"+sx,x); MAP.states.forEach(st=>{ put(o,idx.get(st.name.trim()),num(r[st.mort]),st.fert>=0?num(r[st.fert]):NaN); }); }
-    else { const j=idx.get(dispName(String(r[MAP.state]??"").trim())); if(j==null) continue; put(cell(y+"|"+sx,x),j,num(r[MAP.mort]),num(r[MAP.fert])); } }
-  const addT=(y,sx,x,fr,to,p)=>{ if(isNaN(x)||fr==null||to==null||isNaN(p)||fr===to||isNaN(y)||!sx) return; const key=y+"|"+sx; if(!TB.has(key)) TB.set(key,new Map()); const m=TB.get(key); if(!m.has(x)) m.set(x,[]); m.get(x).push([fr,to,p]); };
-  for(const r of B.rows){ const x=ageNum(r[MAP.bage]), y=MAP.byear>=0?num(r[MAP.byear]):0, sx=MAP.bsex>=0?sexOf(r[MAP.bsex]):"b";
-    if(wide) MAP.trans.forEach(t=>addT(y,sx,x,idx.get(t.from),idx.get(t.to),num(r[t.col])));
-    else addT(y,sx,x,idx.get(dispName(String(r[MAP.from]??"").trim())),idx.get(dispName(String(r[MAP.to]??"").trim())),num(r[MAP.prob])); }
-  if(!RA.size) DE("در برگه‌ی نرخ‌ها داده‌ای پیدا نشد. برگه و ستون‌ها را بررسی کنید.");
-  const years=[...new Set([...RA.keys()].map(k=>+k.split("|")[0]))].sort((a,b)=>a-b), tyears=[...new Set([...TB.keys()].map(k=>+k.split("|")[0]))];
-  const getRA=(y,sx)=>RA.get(y+"|"+sx)||RA.get(y+"|b")||(sx==="m"?RA.get(y+"|f"):null);
-  const getTB=(y,sx)=>{ if(!tyears.length) return new Map(); const yy=tyears.reduce((b2,v)=>Math.abs(v-y)<Math.abs(b2-y)?v:b2,tyears[0]); return TB.get(yy+"|"+sx)||TB.get(yy+"|b")||(sx==="m"?TB.get(yy+"|f"):null)||new Map(); };
-  const sexes=two()?["f","m"]:["f"]; let maleSame=false, grouped=false;
-  const R=years.map(y=>sexes.map(sx=>{ const ra=getRA(y,sx); if(!ra) DE(`نرخ‌های ${years.length>1?"سال "+y+" ":""}برای زنان پیدا نشد.`);
-    if(sx==="m"&&!RA.has(y+"|m")) maleSame=true; const o=expandMS(ra,getTB(y,sx),s,order,years.length>1?`سال ${y}${sx==="m"?"، مردان":""}: `:""); grouped=grouped||o.grouped; return o; }));
-  const n=R[0][0].D.length; if(R.some(r=>r.some(o=>o.D.length!==n))) DE("تعداد سن‌ها در همه‌ی سال‌ها و هر دو جنس باید یکی باشد.");
-  let D={ms:true,states:order,years:MAP.year>=0?years:[null],R,parity:!!MAP.parity,grouped,maleSame,interp:false};
-  if(MAP.year>=0&&years.length>1&&years.slice(1).some((y,i)=>y-years[i]!==1)){ const ys=D.years, out=[], oy=[];
+function parseMSRates(k){ // -> Map "year|sex" -> Map(age -> array per state index)
+  const S=slot(k), N=STATES.names; if(S.file<0||!FILES[S.file]) DE("فایلی انتخاب نشده است.");
+  const T=sheet(S.file,S.sheet), out=new Map(), fill=k==="mort"?NaN:0;
+  const cell=(key,x)=>{ if(!out.has(key)) out.set(key,new Map()); const m=out.get(key); if(!m.has(x)) m.set(x,new Array(N.length).fill(fill)); return m.get(x); };
+  if(S.fmt==="wide"){ if(k==="mort"){ const miss=N.findIndex((_,j)=>((S.cols||[])[j]??-1)<0); if(miss>=0) DE(`ستون مرگ‌ومیر وضع «${N[miss]}» را انتخاب کنید.`); } }
+  else { if(S.scol<0) DE("ستون وضع را انتخاب کنید."); if(S.vcol<0) DE("ستون عددها را انتخاب کنید."); }
+  for(const r of T.rows){ const x=ageNum(r[S.age]), y=S.year>=0?num(r[S.year]):0, sx=S.sexc>=0?sexOf(r[S.sexc]):"b"; if(isNaN(x)||isNaN(y)||!sx) continue;
+    if(S.fmt==="wide"){ const o=cell(y+"|"+sx,x); N.forEach((_,j)=>{ const c=(S.cols||[])[j]??-1; if(c>=0){ const v=num(r[c]); if(!isNaN(v)) o[j]=v; } }); }
+    else { const j=S.codes?S.codes[String(r[S.scol]??"").trim()]:-1; if(j==null||j<0) continue; const v=num(r[S.vcol]); if(!isNaN(v)) cell(y+"|"+sx,x)[j]=v; } }
+  if(!out.size) DE("در این برگه عددی پیدا نشد؛ ستون‌ها را بررسی کنید.");
+  return out;
+}
+function parseTrans(){
+  const S=slot("trans"); if(S.file<0||!FILES[S.file]) DE("فایلی انتخاب نشده است.");
+  const T=sheet(S.file,S.sheet), out=new Map();
+  const add=(y,sx,x,fr,to,p)=>{ if(isNaN(x)||fr==null||to==null||fr<0||to<0||isNaN(p)||fr===to||isNaN(y)||!sx) return; const key=y+"|"+sx; if(!out.has(key)) out.set(key,new Map()); const m=out.get(key); if(!m.has(x)) m.set(x,[]); m.get(x).push([fr,to,p]); };
+  if(S.fmt==="wide"){ if(!(S.trans||[]).length) DE("دست‌کم یک گذار تعریف کنید (دکمه‌ی «افزودن گذار»)."); }
+  else if(S.fcol<0||S.tcol<0||S.pcol<0) DE("ستون‌های «از وضع»، «به وضع» و «احتمال» را انتخاب کنید.");
+  for(const r of T.rows){ const x=ageNum(r[S.age]), y=S.year>=0?num(r[S.year]):0, sx=S.sexc>=0?sexOf(r[S.sexc]):"b";
+    if(S.fmt==="wide") S.trans.forEach(t=>add(y,sx,x,+t.from,+t.to,num(r[t.col])));
+    else add(y,sx,x,S.codes[String(r[S.fcol]??"").trim()],S.codes[String(r[S.tcol]??"").trim()],num(r[S.pcol])); }
+  if(!out.size) DE("هیچ احتمال گذاری خوانده نشد؛ ستون‌ها و وضع‌ها را بررسی کنید.");
+  return out;
+}
+function buildMSUser(errs){
+  const N=STATES.names.map(n=>n.trim());
+  if(N.length<2||N.some(n=>!n)||new Set(N).size!==N.length){ errs.states="دست‌کم دو وضع با اسم‌های جدا لازم است."; return null; }
+  let QM=null,FM=null,TM=null;
+  try{ QM=parseMSRates("mort"); }catch(e){ errs.mort=e.message; }
+  try{ FM=parseMSRates("fert"); }catch(e){ errs.fert=e.message; }
+  try{ TM=parseTrans(); }catch(e){ errs.trans=e.message; }
+  if(!QM||!FM||!TM) return null;
+  const nb=Math.min(STATES.newborn,N.length-1), perm=[nb,...N.map((_,j)=>j).filter(j=>j!==nb)], order=perm.map(j=>N[j]), inv=new Map(perm.map((j,i)=>[j,i])), s=N.length;
+  const SM=slot("mort"), SF=slot("fert"), mt=SM.mtype, fu=+SF.unit||1;
+  const years=yearsOf(QM), fyears=yearsOf(FM), tyears=yearsOf(TM), sexes=two()?["f","m"]:["f"];
+  const pick=(M,ys,y,sx)=>{ const yy=nearest(ys,y); return M.get(yy+"|"+sx)||M.get(yy+"|b")||(sx==="m"?(M.get(yy+"|f")):null); };
+  let maleSame=false, grouped=false, R;
+  try{ R=years.map(y=>sexes.map(sx=>{
+      const q=pick(QM,years,y,sx), f=pick(FM,fyears,y,sx), t=pick(TM,tyears,y,sx)||new Map(); if(!q) DE(`مرگ‌ومیر ${years.length>1?"سال "+y+" ":""}پیدا نشد.`);
+      if(sx==="m"&&!QM.has(nearest(years,y)+"|m")) maleSame=true;
+      const byAge=new Map(); for(const [x,arr] of q){ const fa2=f?f.get(x):null, o={q:new Array(s),f:new Array(s).fill(0)};
+        arr.forEach((v,j)=>{ const i=inv.get(j); o.q[i]=mt==="qx"?v:1-v; o.f[i]=fa2?(fa2[j]||0)/fu:0; }); byAge.set(x,o); }
+      const T2=new Map(); for(const [x,l] of t) T2.set(x,l.map(([a,b,p])=>[inv.get(a),inv.get(b),p]));
+      const o=expandMS(byAge,T2,s,order,years.length>1?`سال ${y}${sx==="m"?"، مردان":""}: `:""); grouped=grouped||o.grouped; return o; })); }
+  catch(e){ errs.mort=e.message; return null; }
+  const single=SM.year<0; let D={ms:true,states:order,years:single?[null]:years,R,parity:STATES.parity,grouped,maleSame,interp:false};
+  if(!single&&years.length>1&&years.slice(1).some((y,i)=>y-years[i]!==1)){ const ys=D.years, out=[], oy=[];
     for(let y=ys[0];y<=ys[ys.length-1];y++){ const i=ys.findIndex(v=>v>=y), j=Math.max(0,i-1), w=ys[i]===y?1:(y-ys[j])/(ys[i]-ys[j]), a=ys[i]===y?i:j;
       const L=(p,q)=>p*(1-w)+q*w; oy.push(y); out.push(R[a].map((o,x)=>({D:o.D.map((r,k)=>r.map((v,c)=>L(v,R[i][x].D[k][c]))),F:o.F.map((r,k)=>r.map((v,c)=>L(v,R[i][x].F[k][c]))),U:o.U.map((M,k)=>M.map((r,c)=>r.map((v,e)=>L(v,R[i][x].U[k][c][e]))))}))); }
     D={...D,years:oy,R:out,interp:true}; }
+  if(tv()&&D.years.length<2){ errs.mort="برای مدل متغیر در زمان دست‌کم دو سال داده لازم است؛ ستون سال را مشخص کنید."; return null; }
   return D;
 }
 
+// ---------------- template file ----------------
+async function downloadTemplate(){
+  try{
+    const D=await sampleData(), wb=XLSX.utils.book_new(), r6=v=>Math.round(v*1e6)/1e6;
+    const yIdx=tv()?D.years.slice(-3).map(y=>D.years.indexOf(y)):[D.years.length>1?Math.max(0,D.years.indexOf(2015)):0];
+    const sx=two()?[["زن",0],["مرد",1]]:[["زن",0]];
+    if(D.ms){ const N=D.states, n=D.R[0][0].D.length, hd=p=>[...(tv()?["سال"]:[]),...(two()?["جنس"]:[]),"سن",...N.map(s=>p+" "+s)];
+      const rows=(fn,p)=>{ const a=[hd(p)]; for(const t of yIdx) for(const [sl,si] of sx) for(let x=0;x<n;x++) a.push([...(tv()?[D.years[t]]:[]),...(two()?[sl]:[]),x,...N.map((_,j)=>r6(fn(D.R[t][si],x,j)))]); return a; };
+      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows((o,x,j)=>1-o.D[x][j],"qx")),"مرگ‌ومیر");
+      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows((o,x,j)=>o.F[x][j],"باروری")),"باروری");
+      const pairs=[]; const U0=D.R[yIdx[0]][0].U; for(let j=0;j<N.length;j++) for(let i=0;i<N.length;i++) if(i!==j&&U0.some(M=>M[i][j]>0)) pairs.push([j,i]);
+      const tr=[[...(tv()?["سال"]:[]),...(two()?["جنس"]:[]),"سن",...pairs.map(([j,i])=>N[j]+" به "+N[i])]];
+      for(const t of yIdx) for(const [sl,si] of sx) for(let x=0;x<n;x++) tr.push([...(tv()?[D.years[t]]:[]),...(two()?[sl]:[]),x,...pairs.map(([j,i])=>r6(D.R[t][si].U[x][i][j]))]);
+      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(tr),"گذارها"); }
+    else { const n=D.pf[0].length, hd=(p)=>[...(tv()?["سال"]:[]),"سن",p+" زنان",...(two()?[p+" مردان"]:[])];
+      const m=[hd("qx")], f=[hd("باروری")];
+      for(const t of yIdx) for(let x=0;x<n;x++){ const y=tv()?[D.years[t]]:[]; m.push([...y,x,r6(1-D.pf[t][x]),...(two()?[r6(1-D.pm[t][x])]:[])]); f.push([...y,x,r6(D.ff[t][x]),...(two()?[r6(D.fm[t][x])]:[])]); }
+      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(m),"مرگ‌ومیر"); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(f),"باروری");
+      if(codOn()&&D.H){ const c=[["سن",...D.H.names]]; for(let x=0;x<n;x++) c.push([x,...D.H.names.map((_,k)=>r6(D.H.f[0][k][x]*1000))]); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(c),"علت مرگ"); } }
+    const name="kin_template_"+(isMS()?"multistate_":"")+(two()?"2sex":"1sex")+(tv()?"_time_variant":"")+(codOn()?"_cod":"")+".xlsx";
+    XLSX.writeFile(wb,name); $("tplNote").textContent="فایل نمونه دانلود شد. عددهای خودتان را جای عددهای نمونه بگذارید و همان را بارگذاری کنید.";
+  }catch(e){ $("tplNote").textContent="فایل نمونه ساخته نشد: "+e.message; }
+}
+
 // ---------------- build / compute pipeline ----------------
-let buildTok=0;
+let buildTok=0, usingUser=false;
 async function build(){
   const tok=++buildTok;
   try{
-    let D;
-    if(wb){ D=isMS()?buildMS():buildSimple(); if(isMS()&&!$("mapBody").querySelector("input[name=nb]:checked")) renderMap(); }
-    else { D=await sampleData(); if(tok!==buildTok) return; $("srcNote").textContent=D.note; }
+    SLOTSTAT={}; let D=null; const errs={}; for(const d of slotDefs()) SLOTSTAT[d.k]={ok:false,msg:""};
+    if(hasFiles()){ D=isMS()?buildMSUser(errs):buildSimpleUser(errs);
+      for(const d of slotDefs()){ const S=slot(d.k); SLOTSTAT[d.k]=errs[d.k]?{ok:false,msg:errs[d.k]}:{ok:S.file>=0,msg:""}; }
+      if(errs.states) msg(errs.states,"err");
+      if(D){ const t=D.years.length, n=D.ms?D.R[0][0].D.length:D.pf[0].length;
+        SLOTSTAT.mort.msg=`${fa(n)} سن${t>1?` و ${fa(t)} سال (${fa(D.years[0])} تا ${fa(D.years[t-1])})`:""}${D.grouped?"؛ گروه‌های سنی به تک‌سنی تبدیل شد (تقریبی)":""}${D.interp?"؛ سال‌های میانی خطی پر شد":""}${(D.maleSameM||D.maleSame)&&two()?"؛ مردان مثل زنان":""}`;
+        if(!D.ms){ const tf=sum(D.ff[D.ff.length-1]); SLOTSTAT.fert.msg=`باروری کل ${fmt(tf,2)}${tf>15?" — خیلی بزرگ است؛ شاید واحد «به ازای هزار نفر» باشد":""}${D.maleSameF?"؛ مردان مثل زنان":""}`; if(tf>15) SLOTSTAT.fert.ok=false; }
+        else SLOTSTAT.trans.msg=`نوزادان در وضع «${D.states[0]}» به دنیا می‌آیند.`;
+        if(D.H) SLOTSTAT.cod.msg="علت‌ها: "+D.H.names.join("، "); } }
+    usingUser=!!D&&slotDefs().every(d=>SLOTSTAT[d.k]&&SLOTSTAT[d.k].ok);
+    if(!usingUser){ D=await sampleData(); if(tok!==buildTok) return; }
+    $("srcNote").textContent=usingUser?"نتیجه‌ها با داده‌ی شما محاسبه شده است.":D.note;
     data=D;
-    let note="";
-    if(D.ms){ const t=D.years.length; note=`${fa(D.R[0][0].D.length)} سن و ${fa(D.states.length)} وضع${t>1?` و ${fa(t)} سال (${fa(D.years[0])} تا ${fa(D.years[t-1])})`:""} خوانده شد${D.grouped?" (از گروه‌های سنی به تک‌سنی تبدیل شد؛ تقریبی)":""}${D.interp?"؛ سال‌های میانی به‌طور خطی پر شد":""}. نوزادان در وضع «${D.states[0]}» به دنیا می‌آیند.${D.maleSame&&two()?" نرخ‌های مردان در فایل نبود و برابر زنان گرفته شد.":""}${tv()&&t<2?" برای مدل متغیر در زمان دست‌کم دو سال داده لازم است؛ ستون سال را مشخص کنید.":""}`; }
-    else { const t=D.years.length; note=`${fa(D.pf[0].length)} سن${t>1?` و ${fa(t)} سال (${fa(D.years[0])} تا ${fa(D.years[t-1])})`:""} آماده است${D.grouped?"؛ گروه‌های سنی به تک‌سنی تبدیل شد":""}${D.interp?"؛ سال‌های میانی به‌طور خطی پر شد":""}.`;
-      if(wb){ const tf=sum(D.ff[D.ff.length-1]); if(tf>15) note+=" باروری کل خیلی بزرگ است؛ شاید واحد «به ازای هزار نفر» باشد."; }
-      if(tv()&&t<2) note+=" برای مدل متغیر در زمان دست‌کم دو سال داده لازم است.";
-      if(D.H) note+=` علت‌های مرگ: ${D.H.names.map(String).join("، ")}.`; }
-    msg(wb?note:"", wb?"ok":"");
+    renderNeeds(); renderStatesBox(); renderSlots(); renderChecklist(); if(!errs.states) msg("");
     setupYears(); syncUI(); renderRules(); await computeBase();
   }catch(e){ if(tok===buildTok){ msg(e.message==="load"?"داده‌ی نمونه بارگذاری نشد.":e.message,"err"); } }
 }
+
 function setupYears(){
   if(!data) return;
   const ys=data.years, last=ys[ys.length-1];
@@ -697,21 +738,58 @@ $("copyAll").addEventListener("click",()=>{const o=[hdr()];for(const k of order(
 
 // ---------------- events ----------------
 document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{
-  const k=b.dataset.k,v=b.dataset.v; if(ST[k]===v) return; const prevKind=ST.kind; ST[k]=v;
-  if(k==="kind"){ rules=[]; if(wb){ if(prevKind!==v){ guessMap(); } } }
-  if(wb&&k!=="kind"&&MAP&&!isMS()&&!MAP.cod) MAP.cod=guessCod(MAP.sheet);
-  hidden.clear(); syncUI(); if(wb) renderMap(); build(); }));
-$("cod").addEventListener("change",e=>{ ST.cod=e.target.checked; if(wb&&MAP&&!MAP.cod) MAP.cod=guessCod(MAP.sheet); syncUI(); if(wb) renderMap(); build(); });
-const drop=$("drop");
-drop.addEventListener("click",()=>$("file").click());
-drop.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("file").click();}});
-drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("on");});
-drop.addEventListener("dragleave",()=>drop.classList.remove("on"));
-drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("on");if(e.dataTransfer.files[0])readFile(e.dataTransfer.files[0]);});
-$("file").addEventListener("change",e=>{if(e.target.files[0])readFile(e.target.files[0]);e.target.value="";});
-$("sample").addEventListener("click",()=>{ wb=null; MAP=null; $("mapCard").hidden=true; $("mType").value="px"; $("fUnit").value="1"; $("ageType").value="auto"; msg(""); syncUI(); build(); });
+  const k=b.dataset.k,v=b.dataset.v; if(ST[k]===v) return; ST[k]=v; if(k==="kind") rules=[];
+  hidden.clear(); syncUI(); autoAssign(); build(); }));
+$("cod").addEventListener("change",e=>{ ST.cod=e.target.checked; syncUI(); autoAssign(); build(); });
+function autoAssign(){ for(const d of slotDefs()){ const S=slot(d.k); if(S.file>=0) continue; for(let f=FILES.length-1;f>=0;f--){ const g=guessSlot(d.k,f); if(g.ok){ Object.assign(S,g.S); break; } } } }
+async function upload(k,file){
+  try{ const idx=await readFile(file); const S=slot(k); for(const key in S) delete S[key]; Object.assign(S,guessSlot(k,idx).S);
+    for(const d of slotDefs()){ if(d.k===k) continue; const T=slot(d.k); if(T.file>=0) continue; const g=guessSlot(d.k,idx); if(g.ok) Object.assign(T,g.S); }
+    build(); }
+  catch(err){ SLOTSTAT[k]={ok:false,msg:err.message}; renderSlots(); }
+}
+$("slots").addEventListener("change",e=>{
+  const t=e.target, box=t.closest(".slot"); if(!box) return; const k=box.dataset.slot, S=slot(k);
+  if(t.dataset.up!=null){ const f=t.files[0]; t.value=""; if(f) upload(k,f); return; }
+  if(t.dataset.cause!=null){ const i=+t.dataset.cause; S.causes=t.checked?[...new Set([...(S.causes||[]),i])].sort((a,b)=>a-b):(S.causes||[]).filter(x=>x!==i); build(); return; }
+  if(t.dataset.code!=null){ S.codes=S.codes||{}; S.codes[t.dataset.code]=+t.value; build(); return; }
+  if(t.dataset.tr!=null){ S.trans[+t.dataset.tr][t.dataset.g]=+t.value; build(); return; }
+  const f=t.dataset.f; if(!f) return;
+  if(f==="file"){ const v=+t.value; for(const key in S) delete S[key]; if(v<0) S.file=-1; else Object.assign(S,guessSlot(k,v).S); build(); return; }
+  if(f==="sheet"){ const g=guessSlot(k,S.file,+t.value); for(const key in S) delete S[key]; Object.assign(S,g.S); build(); return; }
+  if(f==="fmt"){ const g=guessSlot(k,S.file,S.sheet,t.value); const keep={mtype:S.mtype,unit:S.unit}; for(const key in S) delete S[key]; Object.assign(S,g.S); if(keep.mtype) S.mtype=keep.mtype; if(keep.unit) S.unit=keep.unit; build(); return; }
+  if(f.startsWith("col:")){ S.cols=S.cols||[]; S.cols[+f.slice(4)]=+t.value; build(); return; }
+  if(f==="scol"){ S.scol=+t.value; S.codes=codeMap(codesOf(S.file,S.sheet,S.scol)); build(); return; }
+  if(f==="fcol"||f==="tcol"){ S[f]=+t.value; S.codes=codeMap([...new Set([...(S.fcol>=0?codesOf(S.file,S.sheet,S.fcol):[]),...(S.tcol>=0?codesOf(S.file,S.sheet,S.tcol):[])])]); build(); return; }
+  S[f]=f==="mtype"?t.value:+t.value; build();
+});
+$("slots").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return; const box=b.closest(".slot"); if(!box) return; const S=slot(box.dataset.slot);
+  if(b.dataset.tradd){ const N=STATES.names; (S.trans=S.trans||[]).push({col:0,from:0,to:Math.min(1,N.length-1)}); build(); }
+  else if(b.dataset.trdel!=null){ S.trans.splice(+b.dataset.trdel,1); build(); }
+});
+function msSlots(){ return ["mort","fert","trans"].map(k=>SL["ms:"+k]).filter(Boolean); }
+$("statesBox").addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.st!=null){ STATES.names[+t.dataset.st]=t.value.trim()||("وضع "+(+t.dataset.st+1));
+    const found=S=>S.fmt==="wide"?(S.cols?S.cols.filter(c=>c>=0).length:(S.trans||[]).length):-1;
+    for(const k of ["mort","fert","trans"]){ const S=SL["ms:"+k]; if(!S||S.file<0||S.fmt!=="wide") continue; const g=guessSlot(k,S.file,S.sheet,"wide"); if(found(g.S)>found(S)){ const keep={mtype:S.mtype,unit:S.unit}; for(const key in S) delete S[key]; Object.assign(S,g.S,keep.mtype?{mtype:keep.mtype}:{},keep.unit?{unit:keep.unit}:{}); } }
+    build(); return; }
+  if(t.dataset.nbs!=null){ STATES.newborn=+t.dataset.nbs; build(); return; }
+  if(t.dataset.stpar){ STATES.parity=t.checked; build(); return; }
+});
+$("statesBox").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.sp){ const P=PRESET_STATES[b.dataset.sp]; STATES={names:P.names.slice(),newborn:0,parity:P.parity}; for(const k of ["mort","fert","trans"]){ const S=SL["ms:"+k]; if(S&&S.file>=0){ const g=guessSlot(k,S.file,S.sheet); for(const key in S) delete S[key]; Object.assign(S,g.S); } } build(); return; }
+  if(b.dataset.stadd){ STATES.names.push("وضع "+(STATES.names.length+1)); for(const S of msSlots()) if(S.cols) S.cols.push(-1); build(); return; }
+  if(b.dataset.stdel!=null){ const j=+b.dataset.stdel; if(STATES.names.length<=2) return; STATES.names.splice(j,1); if(STATES.newborn>=STATES.names.length||STATES.newborn===j) STATES.newborn=0; else if(STATES.newborn>j) STATES.newborn--;
+    for(const S of msSlots()){ if(S.cols) S.cols.splice(j,1); if(S.codes) for(const c in S.codes){ const v=S.codes[c]; S.codes[c]=v===j?-1:v>j?v-1:v; } if(S.trans) S.trans=S.trans.filter(t2=>t2.from!==j&&t2.to!==j).map(t2=>({...t2,from:t2.from>j?t2.from-1:t2.from,to:t2.to>j?t2.to-1:t2.to})); }
+    build(); }
+});
+$("tplBtn").addEventListener("click",()=>downloadTemplate());
+$("sample").addEventListener("click",()=>{ FILES.length=0; for(const k in SL) delete SL[k]; msg(""); syncUI(); build(); });
 $("msSample").addEventListener("change",()=>{ rules=[]; build(); });
-["mType","fUnit","ageType","maxAge"].forEach(id=>$(id).addEventListener("change",()=>build()));
+["ageType","maxAge"].forEach(id=>$(id).addEventListener("change",()=>build()));
 ["srb","femOnly","sexFocal","tiYear","horizon"].forEach(id=>$(id).addEventListener("change",()=>computeBase()));
 $("scStart").addEventListener("change",()=>computeScen());
 ["merge","sexKin","stateKin"].forEach(id=>$(id).addEventListener("change",()=>{ hidden.clear(); aggAll(); renderLegend(); renderAll(); }));

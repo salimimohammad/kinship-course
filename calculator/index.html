@@ -63,9 +63,21 @@ select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line
 .strow .code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:14px;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.strow .arrow{color:var(--mut)}
 .strow input[type=text],.wrow input[type=text]{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--bg);width:100%;font-size:15px}
 .wrow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;border:1px solid var(--line);border-inline-start:4px solid var(--plum);border-radius:10px;padding:8px;margin:6px 0;background:var(--bg)}
-.wrow select,.wrow .nb,.wrow>.small{grid-column:1/-1}.wrow select{min-height:40px;font-size:15px}
+.wrow select,.wrow .nb,.wrow>.small,.wrow label.f{grid-column:1/-1}.wrow label.f select{width:100%}.wrow>select:first-child,.wrow>input:first-child{grid-column:1;grid-row:1}.wrow>.del{grid-column:2;grid-row:1;width:44px}.wrow select{min-height:40px;font-size:15px}
 .wrow .del{min-height:40px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-size:20px;line-height:1;color:var(--err)}
 .nb{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}.nb input{width:18px;height:18px}
+.needs{background:var(--bg);border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:10px;padding:10px 12px;font-size:15px}.needs p{margin:0 0 6px}.needs ol{margin:0 0 6px;padding-inline-start:20px}.needs li{margin:3px 0}
+.tpl{margin:10px 0 4px}
+.slot{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.shead b{font-size:16px}
+.badge{font-size:13px;padding:2px 10px;border-radius:12px;white-space:nowrap}.badge.ok{background:#e3f4ea;color:#17683a}.badge.no{background:#fbe9e7;color:#a12a1e}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}.frow select{min-height:42px}
+.upl{display:inline-flex;align-items:center;min-height:42px;padding:6px 12px;font-size:14px;cursor:pointer}
+.slot label.f{display:block;margin:8px 0 0;font-size:13px;font-weight:600}.slot label.f select{margin-top:3px;min-height:40px;font-size:15px}
+.smsg{font-size:13px;margin:8px 0 0}.smsg.ok{color:var(--teal)}.smsg.err{color:var(--err)}
+.checklist{border-top:1px dashed var(--line);padding-top:10px;margin-top:6px;font-size:14px}.ci{display:inline-block;margin:2px 0 2px 10px;padding:2px 8px;border-radius:10px}.ci.ok{background:#e3f4ea;color:#17683a}.ci.no{background:#fbe9e7;color:#a12a1e}
+.strow .del{min-height:36px;width:36px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;color:var(--err);font-size:18px}
+.strow{grid-template-columns:auto minmax(0,1fr) auto auto}
 .res h2{margin-bottom:4px}
 .ctrls{display:flex;gap:10px 14px;align-items:center;margin:10px 0;flex-wrap:wrap}.ctrls label{font-size:13px}.ctrls select{width:auto;min-height:40px}
 .agebar{display:flex;gap:12px;align-items:center;flex:1 1 260px}.agebar input{flex:1;min-width:140px;accent-color:var(--plum);min-height:44px}
@@ -79,7 +91,7 @@ select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line
 <main class="band"><div class="wrap main">
 <section>
  <div class="card">
-  <h3>مدل</h3>
+  <h3>۱. مدل را انتخاب کنید</h3>
   <div class="segl">نوع</div>
   <div class="seg" role="group" aria-label="نوع مدل"><button type="button" data-k="kind" data-v="simple" aria-pressed="true">ساده</button><button type="button" data-k="kind" data-v="ms" aria-pressed="false">چندحالته (مثلاً وضع زناشویی)</button></div>
   <div class="segl">جنس</div>
@@ -90,22 +102,22 @@ select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line
   <p class="small mut" id="modelNote" style="margin:4px 0 0"></p>
  </div>
 
- <div class="card">
-  <h3>داده</h3>
+ <div class="card" id="dataCard">
+  <h3>۲. داده‌ها را بدهید</h3>
+  <div class="needs" id="needs"></div>
+  <div class="tpl"><button class="btn ghost" id="tplBtn" type="button">دانلود فایل نمونه‌ی همین مدل</button><p class="small mut" id="tplNote" style="margin:4px 0 0">فایل نمونه دقیقاً همان شکلی است که سایت می‌خواهد؛ عددهای خودتان را جایش بگذارید.</p></div>
+  <div id="statesBox"></div>
+  <div id="slots"></div>
+  <div class="checklist" id="checklist" role="status"></div>
   <div id="yearBox"><label class="f" for="tiYear">سال نرخ‌ها</label><select id="tiYear"></select></div>
-  <div id="msSampleBox"><label class="f" for="msSample">داده‌ی نمونه</label><select id="msSample"><option value="marital">وضع زناشویی (ساختگی؛ فقط برای آزمایش)</option><option value="parity">تعداد فرزند (اسلواکی؛ داده‌ی واقعی همراه DemoKin)</option></select></div>
-  <div id="drop" class="drop" tabindex="0" role="button">فایل اکسل (xlsx / xls) یا CSV خودتان را اینجا رها کنید یا کلیک کنید<input id="file" type="file" accept=".xlsx,.xls,.csv,.txt,.ods" hidden></div>
   <p class="small mut" id="srcNote"></p>
-  <button class="btn ghost" id="sample" type="button" hidden>برگشت به داده‌ی نمونه</button>
- </div>
-
- <div class="card" id="mapCard" hidden>
-  <h3>داده‌ی فایل را معرفی کنید</h3>
-  <div id="mapBody"></div>
+  <div id="msSampleBox"><label class="f" for="msSample">داده‌ی نمونه (تا داده‌ی شما کامل شود)</label><select id="msSample"><option value="marital">وضع زناشویی (ساختگی؛ فقط برای آزمایش)</option><option value="parity">تعداد فرزند (اسلواکی؛ داده‌ی واقعی همراه DemoKin)</option></select></div>
+  <button class="btn ghost" id="sample" type="button" hidden>پاک کردن فایل‌های من</button>
+  <div id="msg" class="msg" role="status"></div>
  </div>
 
  <div class="card">
-  <h3>سناریو</h3>
+  <h3>۳. سناریو (اختیاری)</h3>
   <p class="small mut" style="margin:0">هر تعداد قاعده که بخواهید اضافه کنید؛ قاعده‌ها به ترتیب روی نرخ‌های پایه اعمال می‌شوند و نتیجه کنار حالت پایه نمایش داده می‌شود.</p>
   <div id="tvScen" class="row"><div><label class="f" for="scStart">اعمال از سال</label><input type="number" id="scStart"></div><div><label class="f" for="horizon">ادامه‌ی محاسبه تا سال</label><input type="number" id="horizon"></div></div>
   <p class="small mut" id="tvScenNote" style="margin:4px 0 0"></p>
@@ -116,11 +128,7 @@ select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line
  </div>
 
  <div class="card">
-  <h3>پیش‌فرض‌ها</h3>
-  <label class="f" for="mType">ستون‌های مرگ‌ومیر چیست؟</label>
-  <select id="mType"><option value="px">احتمال بقا تا سن بعد (px)</option><option value="qx">احتمال مرگ (qx)</option><option value="lx">بازماندگان جدول عمر (lx)</option></select>
-  <label class="f" for="fUnit">واحد نرخ باروری</label>
-  <select id="fUnit"><option value="1">به ازای هر نفر (مثلاً 0.085)</option><option value="1000">به ازای هزار نفر (مثلاً 85)</option></select>
+  <h3>۴. تنظیم‌های بیشتر</h3>
   <label class="f" for="ageType">گروه‌بندی سنی</label>
   <select id="ageType"><option value="auto">تشخیص خودکار</option><option value="single">تک‌سنی</option><option value="grouped">گروه‌های پنج‌ساله (تبدیل تقریبی به تک‌سنی)</option></select>
   <div class="row">
@@ -130,7 +138,6 @@ select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line
   <div class="if-two"><label class="f" for="sexFocal">جنس فرد مرجع</label><select id="sexFocal"><option value="f">زن</option><option value="m">مرد</option></select></div>
   <label class="chk if-one"><input type="checkbox" id="femOnly"> نرخ‌ها فقط موالید دختر را می‌شمارند</label>
   <label class="chk"><input type="checkbox" id="merge" checked> ادغام زیرگروه‌ها (بزرگ‌تر و کوچک‌تر)</label>
-  <div id="msg" class="msg" role="status"></div>
  </div>
 </section>
 
@@ -173,23 +180,8 @@ select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line
  <details><summary>هر مدل چه کار می‌کند؟</summary>
  <p><b>ثابت در زمان:</b> فرض می‌کند نرخ‌های یک سال همیشه برقرار بوده و می‌ماند (جمعیت پایدار). <b>متغیر در زمان:</b> نرخ‌های چند سال پشت هم را می‌گیرد؛ پیش از سال اول جمعیت را پایدار فرض می‌کند و بعد سال به سال جلو می‌رود. خروجی را می‌توان «در یک سال» (همه‌ی سنین در همان سال) یا «در طول عمر یک نسل» (افراد متولد یک سال، در سنین مختلف) دید. <b>دوجنسی:</b> پدر، برادر، عمو و دایی و... را هم می‌شمارد. <b>علت مرگ:</b> خویشاوندان فوت‌شده را به نسبت سهم هر علت در مرگ‌های هر سن تقسیم می‌کند؛ همان منطق جدول عمر چندکاهشی. <b>چندحالته:</b> هر نفر علاوه بر سن یک «وضع» دارد (مثلاً هرگز ازدواج‌نکرده، متأهل، مطلقه، بیوه) و بین وضع‌ها جابه‌جا می‌شود؛ باروری و مرگ‌ومیر می‌تواند به وضع بستگی داشته باشد. این حالت هم می‌تواند یک‌جنسی یا دوجنسی، و ثابت یا متغیر در زمان باشد.</p></details>
  <details><summary>فایل من باید چه شکلی باشد؟</summary>
- <p><b>یک سال:</b> یک برگه که ردیف اولش عنوان ستون‌هاست: سن، مرگ‌ومیر زنان، باروری زنان (و برای مدل دوجنسی، مرگ‌ومیر و باروری مردان). نام ستون‌ها مهم نیست؛ بعد از بارگذاری مشخص می‌کنید کدام ستون کدام است.</p>
- <pre>age,pf,pm,ff,fm
-0,0.9966,0.9959,0,0
-...</pre>
- <p><b>چند سال، بلند:</b> همان ستون‌ها به‌علاوه‌ی یک ستون سال؛ هر ردیف یک سال و یک سن. <b>چند سال، پهن:</b> برای هر نرخ یک برگه؛ ستون اول سن و بقیه‌ی ستون‌ها سال‌ها (مثل داده‌های DemoKin و HMD). اگر سال‌ها پشت سر هم نباشند (مثلاً هر پنج سال)، بین آن‌ها به‌طور خطی پر می‌شود.</p>
- <pre>year,age,px,fx          age,1950,1951,...
-1950,0,0.97,0           0,0.97,0.975,...
-...                     ...</pre>
- <p><b>علت مرگ:</b> یک برگه با ستون سن، (اختیاری) سال و جنس، و یک ستون برای هر علت. عدد هر علت می‌تواند تعداد مرگ، نرخ یا سهم باشد؛ فقط نسبت علت‌ها در هر سن به کار می‌رود.</p>
- <pre>age,heart,cancer,accident
-0,12,3,40
-...</pre>
- <p><b>چندحالته:</b> دو برگه. برگه‌ی اول نرخ‌ها به تفکیک سن و وضع (سن، وضع، مرگ‌ومیر، باروری). برگه‌ی دوم احتمال گذار به شرط زنده ماندن (سن، از وضع، به وضع، احتمال). احتمال ماندن در همان وضع خودش حساب می‌شود. برای مدل دوجنسی یک ستون «جنس» (زن/مرد) و برای مدل متغیر در زمان یک ستون «سال» به هر دو برگه اضافه کنید؛ اگر برگه‌ی گذار ستون سال یا جنس نداشته باشد، برای همه یکسان فرض می‌شود.</p>
- <pre>age,state,qx,fx            age,from,to,prob
-25,single,0.0004,0.01      25,single,married,0.12
-25,married,0.0003,0.11     25,married,divorced,0.008
-...                        ...</pre>
+ <p>بعد از انتخاب مدل، در کادر «۲. داده‌ها را بدهید» نوشته شده این مدل دقیقاً چه داده‌هایی می‌خواهد. برای هر داده یک جای بارگذاری جدا هست؛ می‌توانید همه را در یک فایل با چند برگه بدهید یا هر کدام را در فایل خودش. بعد از بارگذاری، سایت حدس می‌زند هر ستون چیست و شما در همان کادر با منوها درستش می‌کنید. ساده‌ترین راه: «دانلود فایل نمونه‌ی همین مدل» را بزنید، عددهای خودتان را جای عددهای نمونه بگذارید و همان را بارگذاری کنید.</p>
+ <p>داده‌ها می‌توانند <b>هر ردیف یک سن</b> باشند (ستون‌ها: سن، سال، نرخ‌ها) یا <b>ستون‌ها سال‌ها</b> باشند (مثل داده‌های DemoKin و HMD). در مدل چندحالته، هر وضع می‌تواند ستون جدا داشته باشد (مثلاً «qx متأهل») یا یک ستون «وضع» با کد (مثلاً ۱ تا ۴) که معنی هر کد را در سایت انتخاب می‌کنید. گروه‌های سنی پنج‌ساله و سال‌های با فاصله هم قبول است و تقریبی پر می‌شود.</p>
  <p>اگر داده‌تان در <b>اکسس (Access)</b> است: جدول را در اکسس باز کنید، از زبانه‌ی External Data گزینه‌ی Excel را بزنید و خروجی بگیرید، سپس همان فایل اکسل را اینجا بدهید.</p></details>
  <details><summary>قاعده‌های سناریو دقیقاً چه می‌کنند؟</summary>
  <p><b>تغییر درصدی:</b> نرخ هر سن در بازه را به آن درصد کم یا زیاد می‌کند (برای مرگ‌ومیر روی احتمال مرگ). <b>مقدار ثابت:</b> نرخ همه‌ی سنین بازه را برابر عدد داده‌شده می‌کند. <b>رساندن باروری کل به:</b> کل منحنی باروری را به یک نسبت تغییر می‌دهد تا جمع نرخ‌ها به آن عدد برسد. <b>جابه‌جایی سنی:</b> کل منحنی باروری را چند سال دیرتر (مثبت) یا زودتر (منفی) می‌برد. <b>رساندن امید زندگی به:</b> احتمال مرگ بازه‌ی سنی را به یک نسبت تغییر می‌دهد تا امید زندگی بدو تولد به آن عدد برسد. <b>علت مرگ:</b> خطر مرگ از آن علت را تغییر می‌دهد و مرگ کل را بر همان اساس دوباره حساب می‌کند؛ ‎-100 یعنی حذف کامل آن علت (مثل جدول عمر حذف علت). <b>گذار:</b> در مدل چندحالته احتمال رفتن از یک وضع به وضع دیگر را تغییر می‌دهد؛ احتمال ماندن در وضع قبلی خودکار تنظیم می‌شود. در مدل متغیر در زمان، قاعده‌ها از «سال اعمال» به بعد اثر دارند؛ با «ادامه‌ی محاسبه تا سال» نرخ‌های آخرین سال داده تا آن سال تکرار می‌شوند تا بتوانید آینده را با سناریو بسنجید.</p></details>
