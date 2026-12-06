@@ -85,6 +85,20 @@ select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line
 .nb{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}.nb input{width:18px;height:18px}
 .needs{background:var(--bg);border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:10px;padding:10px 12px;font-size:15px}.needs p{margin:0 0 6px}.needs ol{margin:0 0 6px;padding-inline-start:20px}.needs li{margin:3px 0}
 .tpl{margin:10px 0 4px}
+.upzone{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:2px dashed var(--line);border-radius:12px;padding:12px;margin:12px 0}
+.sheet.off{opacity:.65}.shbtn{display:flex;gap:8px;align-items:center}.chk.mini{margin:0;font-size:13px}
+.sheet .del,.shbtn .del{min-height:36px;width:36px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;color:var(--err);font-size:18px}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:6px 10px;align-items:start;border-top:1px solid var(--line);padding:8px 0}
+.crow.set .cname b{color:var(--plum)}.cname b{display:block;font-size:15px;word-break:break-word}.samp{display:block;font-size:12px;color:var(--mut);direction:rtl;word-break:break-word}
+.cctl select{width:100%;min-height:40px;font-size:15px}.cp{display:block;font-size:12px;font-weight:600;margin-top:4px}.cp select{margin-top:2px;min-height:36px;font-size:14px}
+@media(max-width:560px){.crow{grid-template-columns:1fr}}
+.strow2{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:6px 10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.strow2 .code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strow2 select,.strow2 input[type=text]{min-height:38px;width:100%;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:2px 6px;background:var(--bg)}
+.strow2 .nb,.strow2 input[type=text],.strow2>span.small{grid-column:2}.strow2.merged .code{text-decoration:line-through;color:var(--mut)}
+.small.err{color:var(--err)}.small.ok{color:var(--teal)}
+.errs{margin:8px 0 0;padding-inline-start:20px;color:var(--err);font-size:14px}.warns{margin:6px 0 0;padding-inline-start:20px;color:var(--mut);font-size:13px}.errs li,.warns li{margin:3px 0}
+
 .slot{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
 .shead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.shead b{font-size:16px}
 .badge{font-size:13px;padding:2px 10px;border-radius:12px;white-space:nowrap}.badge.ok{background:#e3f4ea;color:#17683a}.badge.no{background:#fbe9e7;color:#a12a1e}
@@ -140,8 +154,9 @@ select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line
  <div class="card" id="dataCard">
   <h3>داده‌ها را وارد کنید</h3>
   <div class="tpl"><button class="btn ghost" id="tplBtn" type="button">دانلود فایل نمونه‌ی همین مدل</button><p class="small mut" id="tplNote" style="margin:4px 0 0">فایل نمونه دقیقاً همان شکلی است که سایت می‌خواهد؛ عددهای خودتان را جایش بگذارید.</p></div>
+  <div class="upzone"><label class="btn upl">بارگذاری فایل داده<input type="file" id="upIn" multiple accept=".xlsx,.xls,.csv,.txt,.ods,.accdb,.mdb" hidden></label><span class="small mut">اکسل، CSV یا خروجی اکسل از اکسس. می‌توانید یک فایل چندبرگه‌ای بدهید یا چند فایل جدا.</span></div>
+  <div id="sheets"></div>
   <div id="statesBox"></div>
-  <div id="slots"></div>
   <div class="checklist" id="checklist" role="status"></div>
   <div id="yearBox"><label class="f" for="tiYear">سال نرخ‌ها</label><select id="tiYear"></select></div>
   <p class="small mut" id="srcNote"></p>
