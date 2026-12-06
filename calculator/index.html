@@ -50,6 +50,7 @@ table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;border-bottom:1
 .needs.mini{margin-bottom:14px}
 details.more{margin-top:18px}details.more summary{font-size:17px}
 @media(max-width:700px){.tabrow{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px 8px}.tabs [role=tab]{flex-direction:column;gap:2px;min-height:58px;padding:4px;font-size:12px;text-align:center}.tabs .tchip{display:none}.tabs [role=tab] .tt{white-space:normal;text-align:center}}
+.foot{border-top:1px solid var(--line);padding:20px max(5vw,16px);text-align:center;font-size:15px;color:var(--mut)}.foot a{color:var(--plum)}
 .top3{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:stretch}.top3>.card{margin:0}.top3 .needs{margin:0;align-self:stretch}
 .segs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}.sg .seg{margin:0}
 .mid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}.mid>.card{margin:0}
@@ -218,6 +219,7 @@ select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line
  <p>نکته‌ها: در مدل دوجنسی «عمه و خاله» و «عمو و دایی» از هر دو طرف با هم شمرده می‌شوند، چون DemoKin آن‌ها را جدا نمی‌کند. در مدل چندحالته نوزادان در وضع اول به دنیا می‌آیند. حالت چندحالته‌ی یک‌جنسی و ثابت همان <code>kin_multi_stage()</code> است؛ حالت‌های دوجنسی یا متغیر در زمان همان <code>kin_multi_stage_time_variant_2sex()</code> است و با آن مقایسه شده، با دو تفاوت عمدی: DemoKin در سال شروع، شمار «پدربزرگ و مادربزرگِ والدین» را عملاً صفر می‌گذارد (اشکال کد آن) ولی این سایت آن را درست حساب می‌کند (درستی‌اش با <code>kin2sex()</code> سنجیده شده)؛ و شمار خویشاوندان فوت‌شده را هم می‌دهد که DemoKin در این حالت نمی‌دهد. تبدیل گروه‌های پنج‌ساله به تک‌سنی، پر کردن سال‌های میانی و امید زندگی نمایش‌داده‌شده تقریبی‌اند. داده‌ی نمونه‌ی «وضع زناشویی» و «علت مرگ» ساختگی است و فقط برای آزمایش ابزار ساخته شده.</p></details>
 </div></section>
 
+<footer class="foot"><div class="wrap">محمد سلیمی · <a href="mailto:salimii.mohammadd@gmail.com" dir="ltr">salimii.mohammadd@gmail.com</a></div></footer>
 <div class="busy" id="busy" hidden>در حال محاسبه…</div>
 <script src="vendor/xlsx.full.min.js"></script>
 <script src="engine.js"></script>
