@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاسبه‌گر خویشاوندی</title>
+<link rel="preload" href="../assets/fonts/Vazirmatn-var.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Vazirmatn";src:url("../assets/fonts/Vazirmatn-var.woff2") format("woff2");font-weight:100 900;font-display:swap}
+/* VOICE: calm research tool, precise, Persian-first
+   IDEA: a family tree drawn on a demographer's worksheet
+   PICTURE: generational kin tree, circles sized by expected living kin at the chosen age
+   COLOUR and TYPE: white ground, plum dominant, teal support, saffron accent; Vazirmatn
+   LAYOUT: controls column beside the live tree, then curves, tables, data notes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15111a);--ink:light-dark(#1d1424,#f1ecf4);--mut:light-dark(#6c6075,#a99db3);--line:light-dark(#e6e0ea,#33293b);--card:light-dark(#faf8fb,#1e1825);--plum:light-dark(#5b2a6e,#c59ad8);--teal:light-dark(#1f6f8b,#6cc0dc);--acc:#e39b00;--err:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Vazirmatn,Tahoma,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.15;margin:0 0 8px;font-weight:800;text-wrap:balance}h2{font-size:22px;margin:0 0 12px}
+.mut{color:var(--mut)}.small{font-size:13px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--plum);background:var(--plum);color:var(--bg);cursor:pointer;font-weight:600}.btn.ghost{background:transparent;color:var(--plum)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}td.n{direction:ltr;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>.top{background:var(--plum);color:#fff}.back{display:inline-block;color:#e9dcef;text-decoration:none;font-size:14px;margin-bottom:10px;min-height:32px}.back:hover{color:#fff;text-decoration:underline}.top .mut{color:#e9dcef}.top p{max-width:800px;margin:0}</style>
+<header class="band top"><div class="wrap">
+<a class="back" href="../">← درس‌نامه‌ی ماتریس کسول</a>
+<h1>محاسبه‌گر آنلاین خویشاوندی</h1>
+<p class="mut">نرخ‌های خودتان را از فایل اکسل بدهید و تعداد مورد انتظار خویشاوندان زنده و فوت‌شده را در هر سن ببینید؛ با همان مدل‌های ماتریسی کسول که بسته‌ی DemoKin در R اجرا می‌کند: یک‌جنسی و دوجنسی، ثابت و متغیر در زمان، با علت مرگ، و چندحالته (مثلاً وضع زناشویی)؛ همراه با سناریوهای دلخواه و بدون نوشتن کد.</p>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,410px) minmax(0,1fr);gap:28px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.card h3{margin:0 0 10px;font-size:17px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--plum);border-radius:10px;overflow:hidden;margin-bottom:8px}
+.seg button{min-height:42px;border:0;background:transparent;color:var(--plum);cursor:pointer;font-weight:600;font-size:15px}.seg button[aria-pressed=true]{background:var(--plum);color:var(--bg)}.seg button:disabled{opacity:.4;cursor:not-allowed}
+.segl{font-size:13px;color:var(--mut);margin:6px 0 2px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;cursor:pointer;margin-top:10px}.drop.on{border-color:var(--acc)}
+label.f{display:block;margin:10px 0 4px;font-size:14px;font-weight:600}
+select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.msg{font-size:14px;margin-top:10px}.msg.err{color:var(--err)}.msg.ok{color:var(--teal)}
+.chk{display:flex;gap:8px;align-items:center;min-height:36px;font-size:15px}.chk input{width:20px;height:20px;flex:none}
+.chks{display:flex;flex-wrap:wrap;gap:4px 14px}
+.sub{border-top:1px dashed var(--line);margin-top:12px;padding-top:6px}.sub h4{margin:6px 0 0;font-size:15px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.presets button{min-height:36px;padding:4px 10px;border-radius:18px;border:1px solid var(--teal);background:transparent;color:var(--teal);font-size:14px;cursor:pointer}.presets button:hover{background:var(--teal);color:var(--bg)}
+.rule{border:1px solid var(--line);border-inline-start:4px solid var(--teal);border-radius:10px;padding:10px;margin-bottom:10px;background:var(--bg)}
+.rule .r1{display:grid;grid-template-columns:1.3fr 1fr 44px;gap:6px}.rule .r2{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:6px;margin-top:6px}
+.rule label{font-size:12px;color:var(--mut);display:block}
+.rule input,.rule select{min-height:40px;font-size:15px;padding:4px 8px}
+.rule .del{min-height:40px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-size:20px;line-height:1;color:var(--err)}
+.rule .hint{font-size:12px;color:var(--mut);margin-top:4px}
+.strow{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center;margin:4px 0}
+.strow .code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:14px;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.strow .arrow{color:var(--mut)}
+.strow input[type=text],.wrow input[type=text]{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--bg);width:100%;font-size:15px}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;border:1px solid var(--line);border-inline-start:4px solid var(--plum);border-radius:10px;padding:8px;margin:6px 0;background:var(--bg)}
+.wrow select,.wrow .nb,.wrow>.small{grid-column:1/-1}.wrow select{min-height:40px;font-size:15px}
+.wrow .del{min-height:40px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-size:20px;line-height:1;color:var(--err)}
+.nb{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}.nb input{width:18px;height:18px}
+.res h2{margin-bottom:4px}
+.ctrls{display:flex;gap:10px 14px;align-items:center;margin:10px 0;flex-wrap:wrap}.ctrls label{font-size:13px}.ctrls select{width:auto;min-height:40px}
+.agebar{display:flex;gap:12px;align-items:center;flex:1 1 260px}.agebar input{flex:1;min-width:140px;accent-color:var(--plum);min-height:44px}
+.big{font-size:clamp(36px,5vw,52px);font-weight:800;color:var(--plum);line-height:1;direction:ltr;unicode-bidi:isolate}
+#tree{min-height:720px}
+.busy{position:fixed;inset-inline-start:16px;bottom:16px;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:14px;z-index:9}
+.fdist{display:grid;gap:4px;margin:4px 0 0}.fdist div{display:grid;grid-template-columns:minmax(6.5em,auto) minmax(30px,1fr) auto;gap:8px;align-items:center;font-size:13px}.fdist span:last-child{white-space:nowrap}.fdist b{display:block;height:12px;border-radius:6px;background:var(--teal)}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+@media(min-width:901px) and (min-height:860px){.res{position:sticky;top:8px}}
+</style>
+<main class="band"><div class="wrap main">
+<section>
+ <div class="card">
+  <h3>مدل</h3>
+  <div class="segl">نوع</div>
+  <div class="seg" role="group" aria-label="نوع مدل"><button type="button" data-k="kind" data-v="simple" aria-pressed="true">ساده</button><button type="button" data-k="kind" data-v="ms" aria-pressed="false">چندحالته (مثلاً وضع زناشویی)</button></div>
+  <div class="segl">جنس</div>
+  <div class="seg" role="group" aria-label="جنس"><button type="button" data-k="sex" data-v="one" aria-pressed="true">یک‌جنسی (فقط زنان)</button><button type="button" data-k="sex" data-v="two" aria-pressed="false">دوجنسی (زن و مرد)</button></div>
+  <div class="segl">زمان</div>
+  <div class="seg" role="group" aria-label="زمان"><button type="button" data-k="time" data-v="fixed" aria-pressed="true">ثابت در زمان</button><button type="button" data-k="time" data-v="tv" aria-pressed="false">متغیر در زمان</button></div>
+  <label class="chk"><input type="checkbox" id="cod"> علت مرگ خویشاوندان را هم حساب کن</label>
+  <p class="small mut" id="modelNote" style="margin:4px 0 0"></p>
+ </div>
+
+ <div class="card">
+  <h3>داده</h3>
+  <div id="yearBox"><label class="f" for="tiYear">سال نرخ‌ها</label><select id="tiYear"></select></div>
+  <div id="msSampleBox"><label class="f" for="msSample">داده‌ی نمونه</label><select id="msSample"><option value="marital">وضع زناشویی (ساختگی؛ فقط برای آزمایش)</option><option value="parity">تعداد فرزند (اسلواکی؛ داده‌ی واقعی همراه DemoKin)</option></select></div>
+  <div id="drop" class="drop" tabindex="0" role="button">فایل اکسل (xlsx / xls) یا CSV خودتان را اینجا رها کنید یا کلیک کنید<input id="file" type="file" accept=".xlsx,.xls,.csv,.txt,.ods" hidden></div>
+  <p class="small mut" id="srcNote"></p>
+  <button class="btn ghost" id="sample" type="button" hidden>برگشت به داده‌ی نمونه</button>
+ </div>
+
+ <div class="card" id="mapCard" hidden>
+  <h3>داده‌ی فایل را معرفی کنید</h3>
+  <div id="mapBody"></div>
+ </div>
+
+ <div class="card">
+  <h3>سناریو</h3>
+  <p class="small mut" style="margin:0">هر تعداد قاعده که بخواهید اضافه کنید؛ قاعده‌ها به ترتیب روی نرخ‌های پایه اعمال می‌شوند و نتیجه کنار حالت پایه نمایش داده می‌شود.</p>
+  <div id="tvScen" class="row"><div><label class="f" for="scStart">اعمال از سال</label><input type="number" id="scStart"></div><div><label class="f" for="horizon">ادامه‌ی محاسبه تا سال</label><input type="number" id="horizon"></div></div>
+  <p class="small mut" id="tvScenNote" style="margin:4px 0 0"></p>
+  <div class="presets" id="presets"></div>
+  <div id="rules"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="addRule">افزودن قاعده</button><button class="btn ghost" type="button" id="clearRules">حذف همه</button></div>
+  <p class="small" id="scInfo"></p>
+ </div>
+
+ <div class="card">
+  <h3>پیش‌فرض‌ها</h3>
+  <label class="f" for="mType">ستون‌های مرگ‌ومیر چیست؟</label>
+  <select id="mType"><option value="px">احتمال بقا تا سن بعد (px)</option><option value="qx">احتمال مرگ (qx)</option><option value="lx">بازماندگان جدول عمر (lx)</option></select>
+  <label class="f" for="fUnit">واحد نرخ باروری</label>
+  <select id="fUnit"><option value="1">به ازای هر نفر (مثلاً 0.085)</option><option value="1000">به ازای هزار نفر (مثلاً 85)</option></select>
+  <label class="f" for="ageType">گروه‌بندی سنی</label>
+  <select id="ageType"><option value="auto">تشخیص خودکار</option><option value="single">تک‌سنی</option><option value="grouped">گروه‌های پنج‌ساله (تبدیل تقریبی به تک‌سنی)</option></select>
+  <div class="row">
+   <div><label class="f" for="srb">نسبت جنسی موالید</label><input id="srb" type="number" step="0.01" min="0.9" max="1.2" value="1.04"></div>
+   <div><label class="f" for="maxAge">آخرین سن</label><input id="maxAge" type="number" min="50" max="120" value="100"></div>
+  </div>
+  <div class="if-two"><label class="f" for="sexFocal">جنس فرد مرجع</label><select id="sexFocal"><option value="f">زن</option><option value="m">مرد</option></select></div>
+  <label class="chk if-one"><input type="checkbox" id="femOnly"> نرخ‌ها فقط موالید دختر را می‌شمارند</label>
+  <label class="chk"><input type="checkbox" id="merge" checked> ادغام زیرگروه‌ها (بزرگ‌تر و کوچک‌تر)</label>
+  <div id="msg" class="msg" role="status"></div>
+ </div>
+</section>
+
+<section class="res">
+ <h2><span id="who">خویشاوندان یک زن</span> در سن <span class="big" id="ageBig">35</span> سالگی<span id="whenT"></span></h2>
+ <p class="small mut" id="treeNote"></p>
+ <div class="ctrls">
+  <div class="agebar"><label for="age">سن فرد مرجع</label><input type="range" id="age" min="0" max="100" value="35"></div>
+  <span class="if-tv"><label for="viewMode">نمایش:</label> <select id="viewMode"><option value="period">در یک سال</option><option value="cohort">در طول عمر یک نسل</option></select> <select id="viewYear" aria-label="سال"></select><select id="viewCohort" aria-label="سال تولد نسل"></select></span>
+  <span class="if-two"><label for="sexKin">خویشاوندان:</label> <select id="sexKin"><option value="all">زن و مرد</option><option value="f">فقط زن</option><option value="m">فقط مرد</option></select></span>
+  <span class="if-ms"><label for="stateKin">وضع خویشاوند:</label> <select id="stateKin"></select></span>
+ </div>
+ <div class="fig" id="tree"><svg id="treeSvg" role="img" aria-label="درخت خویشاوندی"></svg></div>
+ <div class="if-ms" id="focalBox"><p class="small" style="margin:8px 0 0"><b>وضع خود فرد مرجع در این سن</b> (به شرط زنده بودن)</p><div class="fdist" id="fdist"></div></div>
+</section>
+</div></main>
+
+<style>.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:6px 0 10px}.legend label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}.legend i{width:14px;height:14px;border-radius:50%;display:inline-block}#curve,#trend{min-height:360px}</style>
+<section class="band" style="background:var(--card)"><div class="wrap">
+ <h2 id="curveTitle">تعداد خویشاوندان زنده در طول عمر</h2>
+ <p class="small mut" id="curveNote"></p>
+ <div class="legend" id="legend"></div>
+ <div class="fig" id="curve"><svg id="curveSvg" role="img" aria-label="نمودار تعداد خویشاوندان بر حسب سن"></svg></div>
+ <div class="if-tv" style="margin-top:28px"><h2 id="trendTitle">روند در طول زمان</h2><p class="small mut" id="trendNote"></p><div class="fig" id="trend"><svg id="trendSvg" role="img" aria-label="نمودار روند تعداد خویشاوندان در طول سال‌ها"></svg></div></div>
+</div></section>
+
+<style>.tbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}</style>
+<section class="band"><div class="wrap">
+ <div class="tbar"><h2 style="margin:0">جدول خلاصه در سن <span id="ageT"></span></h2>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="copyAge" type="button">کپی این جدول</button><button class="btn" id="copyAll" type="button">کپی خلاصه‌ی همه‌ی سنین (برای اکسل)</button><button class="btn" id="dlAll" type="button">دانلود همه‌ی سنین (CSV)</button></div></div>
+ <div class="scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+ <p class="small mut" id="copyMsg" role="status"></p>
+ <div id="codBox" hidden style="margin-top:28px"><h2>خویشاوندان از دست رفته به تفکیک علت مرگ</h2><p class="small mut" id="codNote"></p><div class="scroll"><table><thead id="codHead"></thead><tbody id="codBody"></tbody></table></div></div>
+ <div id="stBox" hidden style="margin-top:28px"><h2>خویشاوندان زنده به تفکیک وضع</h2><p class="small mut" id="stNote"></p><div class="scroll"><table><thead id="stHead"></thead><tbody id="stBody"></tbody></table></div></div>
+</div></section>
+
+<style>details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:600;min-height:32px}pre{background:var(--card);padding:12px;border-radius:8px;direction:ltr;text-align:left;overflow-x:auto}</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>راهنما</h2>
+ <details><summary>هر مدل چه کار می‌کند؟</summary>
+ <p><b>ثابت در زمان:</b> فرض می‌کند نرخ‌های یک سال همیشه برقرار بوده و می‌ماند (جمعیت پایدار). <b>متغیر در زمان:</b> نرخ‌های چند سال پشت هم را می‌گیرد؛ پیش از سال اول جمعیت را پایدار فرض می‌کند و بعد سال به سال جلو می‌رود. خروجی را می‌توان «در یک سال» (همه‌ی سنین در همان سال) یا «در طول عمر یک نسل» (افراد متولد یک سال، در سنین مختلف) دید. <b>دوجنسی:</b> پدر، برادر، عمو و دایی و... را هم می‌شمارد. <b>علت مرگ:</b> خویشاوندان فوت‌شده را به نسبت سهم هر علت در مرگ‌های هر سن تقسیم می‌کند؛ همان منطق جدول عمر چندکاهشی. <b>چندحالته:</b> هر نفر علاوه بر سن یک «وضع» دارد (مثلاً هرگز ازدواج‌نکرده، متأهل، مطلقه، بیوه) و بین وضع‌ها جابه‌جا می‌شود؛ باروری و مرگ‌ومیر می‌تواند به وضع بستگی داشته باشد. این حالت هم می‌تواند یک‌جنسی یا دوجنسی، و ثابت یا متغیر در زمان باشد.</p></details>
+ <details><summary>فایل من باید چه شکلی باشد؟</summary>
+ <p><b>یک سال:</b> یک برگه که ردیف اولش عنوان ستون‌هاست: سن، مرگ‌ومیر زنان، باروری زنان (و برای مدل دوجنسی، مرگ‌ومیر و باروری مردان). نام ستون‌ها مهم نیست؛ بعد از بارگذاری مشخص می‌کنید کدام ستون کدام است.</p>
+ <pre>age,pf,pm,ff,fm
+0,0.9966,0.9959,0,0
+...</pre>
+ <p><b>چند سال، بلند:</b> همان ستون‌ها به‌علاوه‌ی یک ستون سال؛ هر ردیف یک سال و یک سن. <b>چند سال، پهن:</b> برای هر نرخ یک برگه؛ ستون اول سن و بقیه‌ی ستون‌ها سال‌ها (مثل داده‌های DemoKin و HMD). اگر سال‌ها پشت سر هم نباشند (مثلاً هر پنج سال)، بین آن‌ها به‌طور خطی پر می‌شود.</p>
+ <pre>year,age,px,fx          age,1950,1951,...
+1950,0,0.97,0           0,0.97,0.975,...
+...                     ...</pre>
+ <p><b>علت مرگ:</b> یک برگه با ستون سن، (اختیاری) سال و جنس، و یک ستون برای هر علت. عدد هر علت می‌تواند تعداد مرگ، نرخ یا سهم باشد؛ فقط نسبت علت‌ها در هر سن به کار می‌رود.</p>
+ <pre>age,heart,cancer,accident
+0,12,3,40
+...</pre>
+ <p><b>چندحالته:</b> دو برگه. برگه‌ی اول نرخ‌ها به تفکیک سن و وضع (سن، وضع، مرگ‌ومیر، باروری). برگه‌ی دوم احتمال گذار به شرط زنده ماندن (سن، از وضع، به وضع، احتمال). احتمال ماندن در همان وضع خودش حساب می‌شود. برای مدل دوجنسی یک ستون «جنس» (زن/مرد) و برای مدل متغیر در زمان یک ستون «سال» به هر دو برگه اضافه کنید؛ اگر برگه‌ی گذار ستون سال یا جنس نداشته باشد، برای همه یکسان فرض می‌شود.</p>
+ <pre>age,state,qx,fx            age,from,to,prob
+25,single,0.0004,0.01      25,single,married,0.12
+25,married,0.0003,0.11     25,married,divorced,0.008
+...                        ...</pre>
+ <p>اگر داده‌تان در <b>اکسس (Access)</b> است: جدول را در اکسس باز کنید، از زبانه‌ی External Data گزینه‌ی Excel را بزنید و خروجی بگیرید، سپس همان فایل اکسل را اینجا بدهید.</p></details>
+ <details><summary>قاعده‌های سناریو دقیقاً چه می‌کنند؟</summary>
+ <p><b>تغییر درصدی:</b> نرخ هر سن در بازه را به آن درصد کم یا زیاد می‌کند (برای مرگ‌ومیر روی احتمال مرگ). <b>مقدار ثابت:</b> نرخ همه‌ی سنین بازه را برابر عدد داده‌شده می‌کند. <b>رساندن باروری کل به:</b> کل منحنی باروری را به یک نسبت تغییر می‌دهد تا جمع نرخ‌ها به آن عدد برسد. <b>جابه‌جایی سنی:</b> کل منحنی باروری را چند سال دیرتر (مثبت) یا زودتر (منفی) می‌برد. <b>رساندن امید زندگی به:</b> احتمال مرگ بازه‌ی سنی را به یک نسبت تغییر می‌دهد تا امید زندگی بدو تولد به آن عدد برسد. <b>علت مرگ:</b> خطر مرگ از آن علت را تغییر می‌دهد و مرگ کل را بر همان اساس دوباره حساب می‌کند؛ ‎-100 یعنی حذف کامل آن علت (مثل جدول عمر حذف علت). <b>گذار:</b> در مدل چندحالته احتمال رفتن از یک وضع به وضع دیگر را تغییر می‌دهد؛ احتمال ماندن در وضع قبلی خودکار تنظیم می‌شود. در مدل متغیر در زمان، قاعده‌ها از «سال اعمال» به بعد اثر دارند؛ با «ادامه‌ی محاسبه تا سال» نرخ‌های آخرین سال داده تا آن سال تکرار می‌شوند تا بتوانید آینده را با سناریو بسنجید.</p></details>
+ <details><summary>این عددها چقدر قابل اعتمادند؟</summary>
+ <p>موتور محاسبه همان الگوریتم‌های DemoKin است که به جاوااسکریپت برگردانده شده و با خود DemoKin مقایسه شده است: <code>kin()</code> ثابت و متغیر در زمان (سوئد، دوره و نسل)، <code>kin2sex()</code> ثابت و متغیر در زمان (فرانسه، فرد مرجع زن و مرد)، علت مرگ ثابت و متغیر در زمان، و <code>kin_multi_stage()</code> با و بدون گزینه‌ی تعداد فرزند (اسلواکی). تفاوت در همه‌ی ردیف‌ها کمتر از ۱۰<sup>−۱۲</sup> بوده است. محاسبه کاملاً در مرورگر شما انجام می‌شود و داده‌ی شما جایی فرستاده نمی‌شود.</p>
+ <p>نکته‌ها: در مدل دوجنسی «عمه و خاله» و «عمو و دایی» از هر دو طرف با هم شمرده می‌شوند، چون DemoKin آن‌ها را جدا نمی‌کند. در مدل چندحالته نوزادان در وضع اول به دنیا می‌آیند. حالت چندحالته‌ی یک‌جنسی و ثابت همان <code>kin_multi_stage()</code> است؛ حالت‌های دوجنسی یا متغیر در زمان همان <code>kin_multi_stage_time_variant_2sex()</code> است و با آن مقایسه شده، با دو تفاوت عمدی: DemoKin در سال شروع، شمار «پدربزرگ و مادربزرگِ والدین» را عملاً صفر می‌گذارد (اشکال کد آن) ولی این سایت آن را درست حساب می‌کند (درستی‌اش با <code>kin2sex()</code> سنجیده شده)؛ و شمار خویشاوندان فوت‌شده را هم می‌دهد که DemoKin در این حالت نمی‌دهد. تبدیل گروه‌های پنج‌ساله به تک‌سنی، پر کردن سال‌های میانی و امید زندگی نمایش‌داده‌شده تقریبی‌اند. داده‌ی نمونه‌ی «وضع زناشویی» و «علت مرگ» ساختگی است و فقط برای آزمایش ابزار ساخته شده.</p></details>
+</div></section>
+
+<div class="busy" id="busy" hidden>در حال محاسبه…</div>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
