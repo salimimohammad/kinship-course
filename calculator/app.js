@@ -43,6 +43,7 @@ function syncUI(){
   $("sample").hidden=!hasFiles(); if(window.top!==window.self){ $("tplBtn").disabled=true; $("tplNote").textContent="در این پیش‌نمایش دانلود ممکن نیست؛ در سایت اصلی کار می‌کند."; }
   $("modelNote").textContent = isMS()?(two()||tv()?"این حالت همان تابع kin_multi_stage_time_variant_2sex در DemoKin است.":"این حالت همان تابع kin_multi_stage در DemoKin است."):"";
   renderPresets();
+  $("chip-model").textContent=(isMS()?"چندحالته":"ساده")+" · "+(two()?"دوجنسی":"یک‌جنسی")+" · "+(tv()?"متغیر":"ثابت");
 }
 
 // ---------------- samples ----------------
@@ -173,17 +174,18 @@ function wideTrans(head,ex,names){
 // ---------------- the data card ----------------
 function renderNeeds(){
   const defs=slotDefs(), model=isMS()?`چندحالته، ${two()?"دوجنسی":"یک‌جنسی"}، ${tv()?"متغیر در زمان":"ثابت در زمان"}`:`${two()?"دوجنسی":"یک‌جنسی"}، ${tv()?"متغیر در زمان":"ثابت در زمان"}${codOn()?"، با علت مرگ":""}`;
-  $("needs").innerHTML=`<p><b>مدل شما: ${model}.</b> این مدل به این داده‌ها نیاز دارد:</p><ol>`
-    +(isMS()?`<li><b>نام وضع‌ها</b> (پایین همین کادر می‌نویسید)</li>`:"")
+  const html=`<p><b>مدل شما: ${model}.</b> این مدل به این داده‌ها نیاز دارد:</p><ol>`
+    +(isMS()?`<li><b>نام وضع‌ها</b> (الان ${fa(STATES.names.length)} وضع؛ در سربرگ «وارد کردن داده» می‌نویسید)</li>`:"")
     +defs.map(d=>`<li><b>${d.t}:</b> ${d.need}</li>`).join("")+`</ol><p class="small mut">همه را می‌توانید در یک فایل با چند برگه (Sheet) بدهید یا در چند فایل جدا. اکسل، CSV یا خروجی اکسل از اکسس قبول است.</p>`;
+  $("needs").innerHTML=html; $("needs2").innerHTML=html;
 }
 function renderStatesBox(){
   if(!isMS()){ $("statesBox").innerHTML=""; return; }
   const N=STATES.names;
-  $("statesBox").innerHTML=`<div class="slot"><div class="shead"><b>نام وضع‌ها</b><span class="badge ${N.length>=2&&N.every(n=>n.trim())?"ok":"no"}">${N.length>=2&&N.every(n=>n.trim())?"✓":"✗"}</span></div>
+  $("statesBox").innerHTML=`<div class="slot"><div class="shead"><b>نام وضع‌ها — الان ${fa(N.length)} وضع</b><span class="badge ${N.length>=2&&N.every(n=>n.trim())?"ok":"no"}">${N.length>=2&&N.every(n=>n.trim())?"✓":"✗"}</span></div>
     <p class="small mut" style="margin:0 0 6px">وضع‌ها را به همان ترتیبی که در داده‌تان هست بنویسید. نوزادان در وضعی به دنیا می‌آیند که «نوزاد» دارد.</p>
-    <div class="presets" style="margin:4px 0 8px"><button type="button" data-sp="marital">وضع زناشویی (۴ وضع)</button><button type="button" data-sp="parity">تعداد فرزند (۰ تا ۵+)</button></div>
-    ${N.map((n,i)=>`<div class="strow"><span class="code">${fa(i+1)}</span><input type="text" data-st="${i}" value="${esc(n)}" aria-label="نام وضع ${i+1}"><label class="nb"><input type="radio" name="nbs" data-nbs="${i}" ${STATES.newborn===i?"checked":""}> نوزاد</label><button type="button" class="del" data-stdel="${i}" aria-label="حذف وضع">×</button></div>`).join("")}
+    <p class="small" style="margin:4px 0 2px">پر کردن سریع با یک الگوی آماده (بعد می‌توانید اسم‌ها را عوض یا وضعی را حذف کنید):</p><div class="presets" style="margin:2px 0 8px"><button type="button" data-sp="marital">الگوی وضع زناشویی: هرگز ازدواج‌نکرده، متأهل، مطلقه، بیوه</button><button type="button" data-sp="parity">الگوی تعداد فرزند: بدون فرزند تا پنج و بیشتر</button></div>
+    ${N.map((n,i)=>`<div class="strow"><span class="code">${fa(i+1)}</span><input type="text" data-st="${i}" value="${esc(n)}" aria-label="نام وضع ${i+1}"><label class="nb"><input type="radio" name="nbs" data-nbs="${i}" ${STATES.newborn===i?"checked":""}> نوزاد</label><button type="button" class="del" data-stdel="${i}" aria-label="حذف وضع" ${N.length<=2?'disabled title="دست‌کم دو وضع لازم است"':""}>×</button></div>`).join("")}
     <button type="button" class="btn ghost" data-stadd="1" style="min-height:38px;margin-top:4px">افزودن وضع</button>
     <label class="chk"><input type="checkbox" data-stpar="1" ${STATES.parity?"checked":""}> وضع‌ها «تعداد فرزند» هستند (مادرِ بدون فرزند حذف شود)</label></div>`;
 }
@@ -234,6 +236,7 @@ function renderSlots(){
 }
 function renderChecklist(){
   const defs=slotDefs(), items=[];
+  setTimeout(()=>{ const c=$("chip-data"); c.textContent=usingUser?"✓ داده‌ی شما":"داده‌ی نمونه"; c.className="tchip "+(usingUser?"ok":""); },0);
   if(isMS()){ const N=STATES.names, ok=N.length>=2&&N.every(n=>n.trim())&&new Set(N.map(n=>n.trim())).size===N.length; items.push([ok,"نام وضع‌ها"]); }
   for(const d of defs){ const st=SLOTSTAT[d.k]||{}; items.push([!!st.ok,d.t]); }
   const all=items.every(i=>i[0]);
@@ -498,6 +501,7 @@ const HINT={pct:"درصد؛ منفی یعنی کاهش (مثلاً ‎-30)",setf
 const RANGE={f:[15,49],F:[15,49],q:[0,100],Q:[0,100],c:[0,100],T:[15,60]};
 const newRule=(t,op,from,to,v)=>{const k=kindOf(t),r=RANGE[k]||[0,100];return {t,op,from:from??r[0],to:to??r[1],v};};
 function renderRules(){
+  { const c=$("chip-scen"); if(c) c.textContent=rules.length?fa(rules.length)+" قاعده":"بدون سناریو"; }
   const T=targets(), keys=T.map(x=>x[0]);
   rules=rules.filter(r=>keys.includes(r.t)||(!two()&&/^[fq][fm]$/.test(r.t)&&(r.t=r.t[0]+"b")));
   $("rules").innerHTML=rules.map((r,i)=>{const k=kindOf(r.t), ops=OPS[k], noRange=r.op==="tfr"||r.op==="shift", h=r.op==="set"?HINT["set"+k]:k==="c"?HINT.pctc:HINT[r.op];
@@ -806,5 +810,17 @@ $("addRule").addEventListener("click",()=>{ const t=targets()[0][0]; rules.push(
 $("clearRules").addEventListener("click",()=>{rules=[];renderRules();computeScen();});
 $("presets").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return; const r=presetRule(b.dataset.p); if(!r){ $("scInfo").textContent="این قاعده‌ی آماده با وضع‌های داده‌ی شما جور نیست؛ از «افزودن قاعده» استفاده کنید."; return; } rules.push(r);renderRules();computeScen();});
 
+const TABS=["model","data","scenario","output"];
+function showTab(t,scroll){ if(!TABS.includes(t)) t="model";
+  document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
+  document.querySelectorAll(".panel").forEach(p=>p.hidden=p.dataset.panel!==t);
+  try{ if(location.hash!=="#"+t) history.replaceState(null,"","#"+t); }catch(e){}
+  if(scroll){ const y=document.querySelector(".tabs").getBoundingClientRect().top+window.scrollY; if(window.scrollY>y) window.scrollTo({top:y,behavior:"auto"}); }
+  if(t==="output") requestAnimationFrame(()=>{ drawTree(); drawCurve(); drawTrend(); }); }
+document.querySelectorAll("[role=tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab,true)));
+document.querySelector(".tabs").addEventListener("keydown",e=>{ if(!["ArrowLeft","ArrowRight"].includes(e.key)) return; const cur=TABS.indexOf(document.querySelector("[role=tab][aria-selected=true]").dataset.tab); const nx=(cur+(e.key==="ArrowLeft"?1:-1)+4)%4; showTab(TABS[nx]); document.querySelector(`[role=tab][data-tab=${TABS[nx]}]`).focus(); });
+document.addEventListener("click",e=>{ const g=e.target.closest("[data-go]"); if(g) showTab(g.dataset.go,true); });
+window.addEventListener("hashchange",()=>showTab(location.hash.slice(1)));
+showTab(location.hash.slice(1)||"model");
 syncUI(); build();
 }
